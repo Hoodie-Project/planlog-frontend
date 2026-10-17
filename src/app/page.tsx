@@ -34,7 +34,7 @@ export default function HomePage() {
             </p>
             <div className="mt-10 hidden justify-center md:flex">
               <Button asChild className="h-12 rounded-full bg-[#f30031] px-[27px] text-[20px] font-bold tracking-[-0.5px] hover:bg-[#df032f]">
-                <Link href="/course/create">앱 다운로드</Link>
+                <a href="https://play.google.com/store/apps/details?id=com.hoodie.planlog" target="_blank" rel="noopener noreferrer">앱 다운로드</a>
               </Button>
             </div>
           </div>
