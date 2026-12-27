@@ -386,7 +386,7 @@ export function CourseCreateFlow() {
           ) : null}
 
           {step === 3 ? (
-            <LocalizationProvider adapterLocale="ko" dateAdapter={AdapterDayjs}>
+            <LocalizationProvider localeText={{ okButtonLabel: "확인", cancelButtonLabel: "취소", previousMonth: "이전 달", nextMonth: "다음 달" }} adapterLocale="ko" dateAdapter={AdapterDayjs}>
               <div className="flex flex-col gap-10 sm:gap-16">
                 <div className="flex flex-col gap-7 sm:gap-10">
                   <div className="w-full max-w-[431px]">
@@ -439,17 +439,18 @@ export function CourseCreateFlow() {
 
                     <div className="absolute left-0 right-0 top-[188px] sm:top-[216px]">
                       <p className="text-[14px] font-bold leading-[1.4] tracking-[-0.35px] text-[#111]">여행 기간</p>
-                      <div className="mt-3 grid grid-cols-2 gap-3">
+                      <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
                         {([
-                          { value: 0, label: "당일치기", description: "하루 동안 떠나요" },
-                          { value: 1, label: "1박 2일", description: "여유롭게 머물러요" },
+                          { value: 0, label: "당일치기", description: "하루 동안" },
+                          { value: 1, label: "1박 2일", description: "여유롭게" },
+                          { value: 2, label: "2박 3일", description: "깊이 있게" },
                         ] as const).map((option) => {
                           const active = (preferences.nights ?? 0) === option.value;
 
                           return (
                             <button
                               key={option.value}
-                              className={`flex h-[68px] flex-col justify-center rounded-2xl border px-5 text-left transition-colors ${
+                              className={`flex h-[68px] flex-col justify-center rounded-2xl border px-3 text-left transition-colors sm:px-5 ${
                                 active ? "border-[#ff1f4c] bg-[#fff7f8]" : "border-[#f1f1f5] bg-white"
                               }`}
                               onClick={() => updatePreferences({ nights: option.value })}

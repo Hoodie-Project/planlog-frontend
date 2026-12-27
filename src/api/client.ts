@@ -37,7 +37,8 @@ function extractErrorMessage(status: number, payload: unknown): string {
       return message.filter((item): item is string => typeof item === "string").join(" ");
     }
   }
-  return `Request failed: ${status}`;
+  if (status === 401) return "로그인이 만료되었어요. 다시 로그인해 주세요.";
+  return "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
 async function parseResponse<T>(response: Response): Promise<T> {
@@ -70,6 +71,9 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}) {
       ...headers,
     },
     cache: "no-store",
+  }).catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError("네트워크 연결을 확인하고 다시 시도해 주세요.", 0);
   });
 
   return parseResponse<T>(response);

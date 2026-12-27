@@ -79,6 +79,8 @@ export type CourseDto = {
   days: CourseDayDto[];
   congestion?: CourseCongestionDto;
   relatedDebug?: CourseRelatedDebugDto;
+  /** 이번 코스 생성에 실제로 반영된 추천 근거 */
+  reasons?: string[];
 };
 
 export type SavedCourseDto = {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { getMe } from "@/api/auth/me";
+import { ApiError } from "@/api/client";
 import { MANUAL_MOCK_ACCESS_TOKEN, MANUAL_MOCK_AUTH_RESPONSE } from "@/lib/mock-auth";
 import { isGeneratedKakaoNickname } from "@/lib/auth-user";
 import { useAuthStore } from "@/store/auth-store";
@@ -51,7 +52,9 @@ export function AuthBootstrap() {
         const shouldKeepProfileNickname = isGeneratedKakaoNickname(user) && !isGeneratedKakaoNickname(useAuthStore.getState().user);
         setUser(shouldKeepProfileNickname ? { ...user, nickname: useAuthStore.getState().user?.nickname ?? user.nickname } : user);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        // 일시적인 서버·네트워크 오류로 로그아웃시키지 않는다. 토큰이 거부된 경우에만 로그아웃.
+        if (!(error instanceof ApiError) || error.status !== 401) return;
         validatedTokenRef.current = null;
         signOut();
       });

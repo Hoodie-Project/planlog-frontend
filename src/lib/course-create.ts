@@ -94,10 +94,10 @@ export function formatMinutes(minutes: number) {
   const remainMinutes = minutes % 60;
 
   if (hours === 0) {
-    return `${remainMinutes}m`;
+    return `${remainMinutes}분`;
   }
 
-  return `${hours}h ${remainMinutes}m`;
+  return remainMinutes ? `${hours}시간 ${remainMinutes}분` : `${hours}시간`;
 }
 
 export function formatMetersToKm(meters: number) {

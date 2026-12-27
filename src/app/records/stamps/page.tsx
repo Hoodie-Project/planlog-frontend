@@ -53,6 +53,8 @@ export default function CompletedStampsPage() {
   const [sortOpen, setSortOpen] = useState(false);
   const [selectedStampId, setSelectedStampId] = useState<string | null>(null);
   const [apiStamps, setApiStamps] = useState<StampItem[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!hydrated || !accessToken) {
@@ -60,11 +62,14 @@ export default function CompletedStampsPage() {
       return;
     }
 
+    let isActive = true;
+    setLoadError(false);
+    setApiStamps(null);
     Promise.all([
       listStamps(accessToken, { zone: themeToZone[selectedTheme], order: sortOrder === "latest" ? "desc" : "asc" }),
       listRecords(accessToken),
     ])
-      .then(([items, records]) => setApiStamps(items.map((stamp) => {
+      .then(([items, records]) => isActive && setApiStamps(items.map((stamp) => {
         const stampReview = getStampReview(stamp, records);
 
         return {
@@ -76,14 +81,20 @@ export default function CompletedStampsPage() {
         review: stampReview.review,
       };
       })))
-      .catch(() => setApiStamps([]));
-  }, [accessToken, hydrated, selectedTheme, sortOrder]);
+      .catch(() => {
+        if (isActive) setLoadError(true);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [accessToken, hydrated, reloadKey, selectedTheme, sortOrder]);
 
   // 서버가 zone 필터와 정렬을 이미 적용해서 내려준다.
   const visibleStamps = apiStamps ?? [];
   const selectedStamp = visibleStamps.find((stamp) => stamp.id === selectedStampId) ?? null;
   const needsLogin = hydrated && !accessToken;
-  const loading = hydrated && Boolean(accessToken) && apiStamps === null;
+  const loading = hydrated && Boolean(accessToken) && apiStamps === null && !loadError;
 
   return <MainShell>
     <main className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] lg:px-0">
@@ -92,7 +103,8 @@ export default function CompletedStampsPage() {
       <section className="mt-9"><div className="flex items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{themes.map((theme) => <button key={theme} className={`h-8 rounded-full px-3 text-[12px] tracking-[-0.3px] ${theme === selectedTheme ? "border border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#ff1f4c]" : "bg-[#f6f6f6] text-[#111111]"}`} onClick={() => setSelectedTheme(theme)} type="button">{theme}</button>)}</div><div className="relative"><button className="inline-flex h-8 items-center gap-1 rounded-md border border-[#f1f1f5] bg-white px-2 text-[12px] tracking-[-0.3px] text-[#111111] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => setSortOpen((open) => !open)} type="button">{sortOrder === "latest" ? "최신 순" : "오래된 순"}<ChevronDown className="h-[14px] w-[14px]" strokeWidth={1.8} /></button>{sortOpen ? <div className="absolute right-0 top-9 z-10 w-20 overflow-hidden rounded-md border border-[#f1f1f5] bg-white text-[12px] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]"><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("latest"); setSortOpen(false); }} type="button">최신 순</button><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("oldest"); setSortOpen(false); }} type="button">오래된 순</button></div> : null}</div></div>
         {loading ? <p className="py-12 text-center text-[14px] leading-[1.4] tracking-[-0.35px] text-[#767676]">불러오는 중...</p> : null}
         {needsLogin ? <div className="mt-6 rounded-2xl border border-[#f1f1f5] px-6 py-10 text-center"><p className="text-[14px] leading-[1.5] tracking-[-0.35px] text-[#767676]">로그인하면 모은 스탬프를 확인할 수 있어요.</p></div> : null}
-        {!loading && !needsLogin && visibleStamps.length === 0 ? (
+        {loadError ? <div className="mt-6 rounded-2xl border border-[#f1f1f5] px-6 py-10 text-center"><p className="text-[14px] leading-[1.5] tracking-[-0.35px] text-[#767676]">스탬프를 불러오지 못했어요.</p><button className="mt-3 inline-flex h-9 items-center rounded-full bg-[#ff1f4c] px-4 text-[14px] font-semibold tracking-[-0.35px] text-white" onClick={() => setReloadKey((key) => key + 1)} type="button">다시 시도</button></div> : null}
+        {!loading && !loadError && !needsLogin && visibleStamps.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-[#f1f1f5] px-6 py-10 text-center">
             <p className="text-[14px] leading-[1.5] tracking-[-0.35px] text-[#767676]">아직 {selectedTheme} 스탬프가 없어요.<br />여행지에서 포토 스탬프를 찍어보세요.</p>
             <Link className="mt-3 inline-flex h-9 items-center rounded-full bg-[#ff1f4c] px-4 text-[14px] font-semibold leading-[1.4] tracking-[-0.35px] text-white" href="/course/create?step=1">코스 만들기</Link>

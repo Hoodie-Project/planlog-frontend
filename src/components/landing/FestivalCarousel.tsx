@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { listFestivals, type FestivalDto } from "@/api/platform";
+import { getTodayString } from "@/lib/date";
 
 const zoneLabels: Record<string, string> = {
   SEA: "바다",
@@ -59,10 +60,11 @@ export function FestivalCarousel() {
       setError(null);
 
       try {
-        const response = await listFestivals({ weekendOnly: true, numOfRows: 20 });
-        if (isActive) setFestivals(response);
+        const response = await listFestivals({ weekendOnly: false, numOfRows: 20 });
+        const today = getTodayString().replaceAll("-", "");
+        if (isActive) setFestivals(response.filter((festival) => (festival.eventEndDate || festival.eventStartDate || "") >= today));
       } catch {
-        if (isActive) setError("이번 주 축제를 불러오지 못했어요.");
+        if (isActive) setError("축제를 불러오지 못했어요.");
       } finally {
         if (isActive) setIsLoading(false);
       }
@@ -93,9 +95,9 @@ export function FestivalCarousel() {
     element.scrollTo({ left: nextIndex * cardStep, behavior: "smooth" });
   };
 
-  if (isLoading) return <p className="py-10 text-center text-[14px] text-slate-500">이번 주 축제를 불러오는 중이에요.</p>;
+  if (isLoading) return <p className="py-10 text-center text-[14px] text-slate-500">축제를 불러오는 중이에요.</p>;
   if (error) return <p className="py-10 text-center text-[14px] text-[#f30031]">{error}</p>;
-  if (festivals.length === 0) return <p className="py-10 text-center text-[14px] text-slate-500">이번 주에 열리는 축제가 없어요.</p>;
+  if (festivals.length === 0) return <p className="py-10 text-center text-[14px] text-slate-500">진행 중이거나 예정된 축제가 없어요.</p>;
 
   return <div className="relative">
     <div className="flex justify-end gap-2 pb-3">
@@ -107,7 +109,7 @@ export function FestivalCarousel() {
         <article className="flex min-w-full shrink-0 snap-start [scroll-snap-stop:always] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_2px_6px_rgba(17,17,17,0.08)] md:min-w-0 md:basis-[calc((100%_-_32px)_/_3)]" key={festival.contentId}>
           <FestivalImage festival={festival} />
           <div className="min-w-0">
-            <span className="inline-flex h-6 items-center rounded-full bg-slate-100 px-3 text-[12px] font-semibold text-slate-600">{festival.zone ? zoneLabels[festival.zone] ?? "축제" : "축제"}</span>
+            <div className="flex flex-wrap gap-1"><span className="inline-flex h-6 items-center rounded-full bg-slate-100 px-3 text-[12px] font-semibold text-slate-600">{festival.zone ? zoneLabels[festival.zone] ?? "축제" : "축제"}</span>{festival.isThisWeekend ? <span className="inline-flex h-6 items-center rounded-full bg-[#ffeaee] px-3 text-[12px] font-semibold text-[#f30031]">이번 주말</span> : null}</div>
             <h3 className="mt-3 truncate text-[16px] font-semibold text-slate-900">{festival.title}</h3>
             <div className="mt-1 flex items-center gap-2 text-[14px] text-slate-700"><span>{locationLabel(festival.address)}</span><span className="h-2.5 w-px rounded-full bg-slate-400" /><span>{formatPeriod(festival)}</span></div>
           </div>

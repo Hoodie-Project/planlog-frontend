@@ -63,7 +63,7 @@ export default function SavedCourseDetailPage() {
   const courseReview = useMemo(() => {
     if (!course) return null;
     return records
-      .filter((record) => record.savedCourseId === course.id && record.stamps.length === 0)
+      .filter((record) => record.savedCourseId === course.id && record.stamps.length !== 1)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
   }, [course, records]);
   const selectedStamp = completedStamps.find((stamp) => stamp.id === selectedStampId) ?? null;
@@ -71,7 +71,7 @@ export default function SavedCourseDetailPage() {
 
   return (
     <MainShell>
-      <main className="mx-auto w-full max-w-[432px] px-4 py-[30px] lg:px-0">
+      <main className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] md:pb-[30px] lg:px-0">
         <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]">
           <Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
           <Link className="text-[#767676]" href="/course/saved">저장한 코스</Link><ChevronRight className="h-4 w-4 text-[#767676]" />

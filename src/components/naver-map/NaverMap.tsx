@@ -25,6 +25,19 @@ type NaverMapProps = {
   focus?: Coordinate | null;
 };
 
+const MAP_ERROR_MESSAGE = "지도를 불러오지 못했어요. 일정과 장소 정보는 계속 볼 수 있어요.";
+
+/** 지도 SDK 오류(인증 실패, 호출 한도 초과 등)가 화면 전체를 중단시키지 않게 격리한다. */
+function runMapTask(task: () => void) {
+  try {
+    task();
+    return true;
+  } catch (error) {
+    console.warn("Naver map task failed", error);
+    return false;
+  }
+}
+
 function createMarkerContent(id: number) {
   return `
     <div style="
@@ -76,7 +89,7 @@ export function NaverMap({ center, path = [], markers, className, onMarkerClick,
         mapInstanceRef.current = new (maps as any).Map(mapElementRef.current, {
           center: new (maps as any).LatLng(initialCenterRef.current.lat, initialCenterRef.current.lng),
           zoom: 14,
-          minZoom: 11,
+          minZoom: 8,
           zoomControl: false,
           mapDataControl: false,
           scaleControl: false,
@@ -91,13 +104,14 @@ export function NaverMap({ center, path = [], markers, className, onMarkerClick,
       })
       .catch((error: Error) => {
         if (!cancelled) {
-          setErrorMessage(error.message);
+          console.warn("Naver map load failed", error);
+          setErrorMessage(MAP_ERROR_MESSAGE);
         }
       });
 
     return () => {
       cancelled = true;
-      overlaysRef.current.forEach((overlay) => overlay?.setMap?.(null));
+      overlaysRef.current.forEach((overlay) => runMapTask(() => overlay?.setMap?.(null)));
       overlaysRef.current = [];
       mapInstanceRef.current = null;
       setMapReady(false);
@@ -113,44 +127,45 @@ export function NaverMap({ center, path = [], markers, className, onMarkerClick,
     const map = mapInstanceRef.current;
 
     overlaysRef.current.forEach((overlay) => {
-      if (overlay?.setMap) {
-        overlay.setMap(null);
-      }
+      runMapTask(() => overlay?.setMap?.(null));
     });
     overlaysRef.current = [];
 
-    const polyline =
-      path.length > 1
-        ? new (maps as any).Polyline({
-            map,
-            path: path.map((point) => new (maps as any).LatLng(point.lat, point.lng)),
-            strokeColor: "#6b7b8d",
-            strokeOpacity: 0.95,
-            strokeWeight: 3,
-            strokeLineCap: "round",
-            strokeLineJoin: "round",
-            strokeStyle: "shortdash",
-          })
-        : null;
-
-    const mapMarkers = markers.map((marker) => {
-      const instance = new (maps as any).Marker({
-        map,
-        position: new (maps as any).LatLng(marker.lat, marker.lng),
-        icon: {
-          content: marker.html ?? createMarkerContent(marker.id),
-          anchor: new (maps as any).Point(marker.anchor ?? 18, marker.anchor ?? 18),
-        },
+    const drawn = runMapTask(() => {
+      const polyline =
+        path.length > 1
+          ? new (maps as any).Polyline({
+              map,
+              path: path.map((point) => new (maps as any).LatLng(point.lat, point.lng)),
+              strokeColor: "#6b7b8d",
+              strokeOpacity: 0.95,
+              strokeWeight: 3,
+              strokeLineCap: "round",
+              strokeLineJoin: "round",
+              strokeStyle: "shortdash",
+            })
+          : null;
+  
+      const mapMarkers = markers.map((marker) => {
+        const instance = new (maps as any).Marker({
+          map,
+          position: new (maps as any).LatLng(marker.lat, marker.lng),
+          icon: {
+            content: marker.html ?? createMarkerContent(marker.id),
+            anchor: new (maps as any).Point(marker.anchor ?? 18, marker.anchor ?? 18),
+          },
+        });
+  
+        if (markerClickRef.current) {
+          (maps as any).Event.addListener(instance, "click", () => markerClickRef.current?.(marker.id));
+        }
+  
+        return instance;
       });
-
-      if (markerClickRef.current) {
-        (maps as any).Event.addListener(instance, "click", () => markerClickRef.current?.(marker.id));
-      }
-
-      return instance;
+  
+      overlaysRef.current = [...(polyline ? [polyline] : []), ...mapMarkers];
     });
-
-    overlaysRef.current = [...(polyline ? [polyline] : []), ...mapMarkers];
+    if (!drawn) setErrorMessage(MAP_ERROR_MESSAGE);
   }, [mapReady, markers, path]);
 
   useEffect(() => {
@@ -159,20 +174,22 @@ export function NaverMap({ center, path = [], markers, className, onMarkerClick,
     const { maps } = window.naver;
     const map = mapInstanceRef.current;
 
-    if (focus) {
-      map.panTo(new (maps as any).LatLng(focus.lat, focus.lng));
-      map.setZoom(15, true);
-      return;
-    }
+    runMapTask(() => {
+      if (focus) {
+        map.panTo(new (maps as any).LatLng(focus.lat, focus.lng));
+        map.setZoom(15, true);
+        return;
+      }
 
-    if (fitBounds && markers.length > 1) {
-      const bounds = new (maps as any).LatLngBounds();
-      markers.forEach((marker) => bounds.extend(new (maps as any).LatLng(marker.lat, marker.lng)));
-      map.fitBounds(bounds);
-      return;
-    }
+      if (fitBounds && markers.length > 1) {
+        const bounds = new (maps as any).LatLngBounds();
+        markers.forEach((marker) => bounds.extend(new (maps as any).LatLng(marker.lat, marker.lng)));
+        map.fitBounds(bounds);
+        return;
+      }
 
-    map.setCenter(new (maps as any).LatLng(center.lat, center.lng));
+      map.setCenter(new (maps as any).LatLng(center.lat, center.lng));
+    });
   }, [center.lat, center.lng, fitBounds, focus?.lat, focus?.lng, mapReady, markers]);
 
   return (

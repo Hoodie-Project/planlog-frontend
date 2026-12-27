@@ -98,9 +98,10 @@ src/
 /course/result/reviews 추천 코스 SPOT 기반 공개 후기 지도
 /course/saved          저장한 코스
 /course/saved/[id]     저장 코스 상세 및 코스별 완료 스탬프
-/records               나의 기록
+/explore               강원 여행 정보(혼잡도·연관 관광지·반려동물 동반·캠핑장, 공개)
+/records               나의 기록 및 지난 여행 기록 목록
 /records/stamps        완료한 스탬프
-/records/[id]          기록 카드 상세
+/records/[id]          기록 카드 상세(이미지 저장·공유)
 /my                    마이페이지
 /privacy               개인정보처리방침(공개)
 /withdraw              회원탈퇴 안내(공개)
@@ -197,7 +198,7 @@ src/
 - 인증 요청은 Next proxy route를 우선 경유해 로컬 개발 시 CORS를 차단한다.
 - 위치 권한 없음: 권한 요청 상태 노출
 - API 실패: 재시도 버튼과 대체 안내 문구 제공
-- 데이터 없음: 심사 모드용 기본 목업 코스 노출 가능
+- 데이터 없음: 목업으로 대체하지 않고 빈 상태와 다음 행동을 안내
 
 ## 8. HITL
 

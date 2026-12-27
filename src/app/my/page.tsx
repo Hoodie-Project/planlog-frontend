@@ -48,7 +48,7 @@ export default function MyPage() {
 
   return (
     <MainShell>
-      <div className="mx-auto max-w-5xl px-6 py-12">
+      <div className="mx-auto max-w-5xl px-6 pb-[112px] pt-12 md:pb-12">
         <h1 className="mb-8 text-3xl font-semibold">마이페이지</h1>
         <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           <Card>

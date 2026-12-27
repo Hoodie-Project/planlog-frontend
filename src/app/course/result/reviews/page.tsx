@@ -69,6 +69,7 @@ function ReviewSidePanel({ summary, isLoading, error, selectedSpot, onClearSpot 
                     <div className="flex items-start justify-between gap-3"><h3 className="text-[14px] font-bold leading-[1.4] text-[#111111]">{review.title}</h3><time className="shrink-0 text-[12px] text-[#505050]">{formatVisitedAt(review.visitedAt)}</time></div>
                     <p className="mt-2 line-clamp-2 text-[13px] leading-[1.5] tracking-[-0.3px] text-[#505050]">{review.note}</p>
                     <span className="mt-2 inline-flex rounded-[4px] bg-[#ff1f4c] px-1.5 py-1 text-[11px] font-semibold leading-none text-white">{review.mood}</span>
+                    {review.isTrialAccount ? <span className="ml-1 mt-2 inline-flex rounded-[4px] bg-[#f1f1f5] px-1.5 py-1 text-[11px] leading-none text-[#505050]">체험 계정</span> : null}
                   </li>
                 ))}
               </ul>

@@ -30,6 +30,7 @@ export function MainShell({
     { href: "/", label: "ABOUT", exact: true },
     { href: "/course/create", label: "코스 만들기" },
     { href: "/course/result", label: "추천 코스", exact: true },
+    { href: "/explore", label: "여행 정보", isPublic: true },
     { href: "/records", label: "나의 기록" },
   ];
   const protectedPaths = ["/course/create", "/course/result", "/records", "/my"];
@@ -39,6 +40,8 @@ export function MainShell({
     ? "create"
     : pathname.startsWith("/course/result")
       ? "course"
+      : pathname.startsWith("/explore")
+        ? "explore"
       : pathname.startsWith("/records") || pathname.startsWith("/course/saved") || pathname.startsWith("/my")
         ? "records"
         : null;
@@ -85,7 +88,7 @@ export function MainShell({
           <nav className="hidden items-center gap-10 text-[17px] md:flex">
             {navItems.map((item) => {
               const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
-              const protectedNav = item.href !== "/";
+              const protectedNav = item.href !== "/" && !item.isPublic;
 
               return (
                 <button
@@ -120,7 +123,7 @@ export function MainShell({
       </header>
       <main className="flex-1">{children}</main>
       {hideFooter ? null : (
-        <footer className={`${mobileFooterHidden ? "hidden md:block" : ""} bg-white py-[25px] text-center text-[15px] font-semibold leading-[1.4] text-slate-600`}>
+        <footer className={`${mobileFooterHidden ? "hidden md:block" : ""} bg-white pb-[113px] pt-[25px] text-center md:pb-[25px] text-[15px] font-semibold leading-[1.4] text-slate-600`}>
           <p>Contact: Hoodiev@google.com</p>
           <p className="mt-2">Copyright © Hoodiev All right reserved.</p>
         </footer>

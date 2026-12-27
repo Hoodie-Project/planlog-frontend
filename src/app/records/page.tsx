@@ -9,7 +9,8 @@ import { MainShell } from "@/components/layout/MainShell";
 import { Card, CardContent } from "@/components/ui/Card";
 import { getDominantTravelProfile, getTravelProfileTheme, type TravelProfileMetric } from "@/lib/records-theme";
 import { useAuthStore } from "@/store/auth-store";
-import { getMeStats, getRecordTraits, type MeStatsDto, type RecordTraitsDto } from "@/api/platform";
+import { getMeStats, getRecordTraits, listRecords, type MeStatsDto, type RecordDto, type RecordTraitsDto } from "@/api/platform";
+import { formatRecordDate } from "@/lib/record-card";
 import { isGeneratedKakaoNickname } from "@/lib/auth-user";
 import type { CourseZone } from "@/types/course";
 
@@ -32,12 +33,15 @@ export default function RecordsPage() {
   const hydrated = useAuthStore((state) => state.hydrated);
   const [stats, setStats] = useState<MeStatsDto | null>(null);
   const [recordTraits, setRecordTraits] = useState<RecordTraitsDto | null>(null);
+  const [records, setRecords] = useState<RecordDto[]>([]);
+  const [visibleRecords, setVisibleRecords] = useState(4);
   const [isTraitsLoading, setIsTraitsLoading] = useState(false);
   const [traitsError, setTraitsError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hydrated || !accessToken) {
       setStats(null);
+      setRecords([]);
       setRecordTraits(null);
       setIsTraitsLoading(false);
       setTraitsError(null);
@@ -48,10 +52,11 @@ export default function RecordsPage() {
     setIsTraitsLoading(true);
     setTraitsError(null);
 
-    void Promise.allSettled([getMeStats(accessToken), getRecordTraits(accessToken)]).then(([statsResult, traitsResult]) => {
+    void Promise.allSettled([getMeStats(accessToken), getRecordTraits(accessToken), listRecords(accessToken)]).then(([statsResult, traitsResult, recordsResult]) => {
       if (!isActive) return;
 
       if (statsResult.status === "fulfilled") setStats(statsResult.value);
+      if (recordsResult.status === "fulfilled") setRecords(recordsResult.value);
       if (traitsResult.status === "fulfilled") {
         setRecordTraits(traitsResult.value);
       } else {
@@ -177,6 +182,24 @@ export default function RecordsPage() {
             </Card>
           )}
         </section>
+
+        {records.length ? (
+          <section className="mx-auto mt-[52px] max-w-[820px] md:mt-14">
+            <h2 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">지난 여행 기록</h2>
+            <ul className="mt-[18px] grid gap-3 md:grid-cols-2">
+              {records.slice(0, visibleRecords).map((record) => (
+                <li key={record.id}>
+                  <Link className="block h-full rounded-2xl border border-[#f1f1f5] p-5 shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)] transition-transform hover:-translate-y-[1px]" href={`/records/${encodeURIComponent(record.id)}`}>
+                    <div className="flex items-center gap-2 text-[13px] tracking-[-0.3px] text-[#767676]">{record.mood ? <span className="rounded-full bg-[#ffeaee] px-2 py-0.5 text-[12px] font-semibold text-[#f30031]">{record.mood}</span> : null}<span>{formatRecordDate(record.travelDate)}</span><ChevronRight className="ml-auto h-5 w-5 text-[#505050]" strokeWidth={1.8} /></div>
+                    <p className="mt-2 truncate text-[16px] font-semibold leading-[1.4] tracking-[-0.4px] text-[#111111]">{record.title}</p>
+                    <p className="mt-1 line-clamp-2 text-[14px] leading-[1.5] tracking-[-0.35px] text-[#505050]">{record.note}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {visibleRecords < records.length ? <button className="mt-4 h-11 w-full rounded-2xl border border-[#e5e5ec] text-[14px] font-semibold tracking-[-0.35px] text-[#505050]" onClick={() => setVisibleRecords((count) => count + 8)} type="button">더 보기</button> : null}
+          </section>
+        ) : null}
 
         <nav aria-label="정책 및 계정 관리" className="mx-auto mt-12 flex max-w-[820px] items-center justify-center gap-3 text-[13px] leading-[1.4] tracking-[-0.3px] text-[#999999] md:mt-10">
           <Link className="transition-colors hover:text-[#505050]" href="/privacy">개인정보처리방침</Link>

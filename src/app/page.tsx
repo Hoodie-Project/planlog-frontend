@@ -32,8 +32,11 @@ export default function HomePage() {
               <br />
               계획부터 기록까지 가볍게 만들어드려요.
             </p>
-            <div className="mt-10 hidden justify-center md:flex">
-              <Button asChild className="h-12 rounded-full bg-[#f30031] px-[27px] text-[20px] font-bold tracking-[-0.5px] hover:bg-[#df032f]">
+            <div className="mt-7 flex justify-center gap-2 md:mt-10 md:gap-3">
+              <Button asChild className="h-11 rounded-full bg-[#f30031] px-6 text-[16px] font-bold tracking-[-0.4px] hover:bg-[#df032f] md:h-12 md:px-[27px] md:text-[20px] md:tracking-[-0.5px]">
+                <Link href="/course/create?step=1">코스 만들기</Link>
+              </Button>
+              <Button asChild className="h-11 rounded-full border border-[#f30031] bg-white px-6 text-[16px] font-bold tracking-[-0.4px] text-[#f30031] hover:bg-[#fff7f8] md:h-12 md:px-[27px] md:text-[20px] md:tracking-[-0.5px]">
                 <a href="https://play.google.com/store/apps/details?id=com.hoodie.planlog" target="_blank" rel="noopener noreferrer">앱 다운로드</a>
               </Button>
             </div>
@@ -62,8 +65,8 @@ export default function HomePage() {
                   <span>
                     혼잡도: <strong className={preview.congestionTone}>{preview.congestion}</strong>
                   </span>
-                  <span className="ml-3">도보:2.8km</span>
-                  <span className="ml-3">코스 소요시간:6h 30m</span>
+                  <span className="ml-3">도보: 2.8km</span>
+                  <span className="ml-3">소요시간: 6시간 30분</span>
                 </div>
               </article>
             ))}

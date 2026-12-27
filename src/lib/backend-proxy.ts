@@ -38,11 +38,7 @@ export async function proxyToBackend(
       },
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        message: error instanceof Error ? error.message : "백엔드 프록시 요청에 실패했습니다.",
-      },
-      { status: 500 }
-    );
+    console.error(`[backend-proxy] ${init.method} ${path}`, error);
+    return NextResponse.json({ message: "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." }, { status: 502 });
   }
 }

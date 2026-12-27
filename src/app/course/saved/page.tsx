@@ -11,7 +11,7 @@ import { deleteSavedCourse, listSavedCourses, listUpcomingSavedCourses } from "@
 import { useAuthStore } from "@/store/auth-store";
 import { type SavedCourse, type SavedCourseStatus, useCourseStore } from "@/store/course-store";
 import type { CourseZone, SavedCourseDto } from "@/types/course";
-import { getDaysUntil } from "@/lib/date";
+import { formatDday, getDaysUntil } from "@/lib/date";
 import coffeeIcon from "@/asset/svgs/coffee.svg";
 import forestIcon from "@/asset/svgs/forest.svg";
 import mountainFlagIcon from "@/asset/svgs/mountain-flag.svg";
@@ -62,7 +62,7 @@ function ThemeIcon({ zone }: { zone: CourseZone }) {
 function SavedCourseMobileView({ courses, upcoming, loading, error, onUpcomingCourseClick }: { courses: MobileCourse[]; upcoming: MobileCourse | null; loading: boolean; error: string | null; onUpcomingCourseClick: (id: string) => void }) {
   const [selectedStatus, setSelectedStatus] = useState<SavedCourseStatus>("WAITING");
   const filteredCourses = courses.filter((course) => course.status === selectedStatus);
-  const upcomingCourse = upcoming ?? courses.find((course) => course.status === "WAITING") ?? courses[0] ?? null;
+  const upcomingCourse = upcoming;
 
   return (
     <div className="pb-[112px] md:hidden">
@@ -90,7 +90,7 @@ function SavedCourseMobileView({ courses, upcoming, loading, error, onUpcomingCo
             <Link className="mt-3 flex min-h-[124px] items-center gap-3 rounded-[20px] border-2 border-[#ff1f4c] px-[22px] py-4 shadow-[0_4px_8px_rgba(17,17,17,0.08)]" href="/course/result" onClick={() => onUpcomingCourseClick(upcomingCourse.id)}>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-8 items-center rounded-full bg-[#ff1f4c] px-3 text-[14px] font-medium text-white">D-{getDaysUntil(upcomingCourse.targetDate ?? upcomingCourse.date)}</span>
+                  <span className="inline-flex h-8 items-center rounded-full bg-[#ff1f4c] px-3 text-[14px] font-medium text-white">{formatDday(upcomingCourse.targetDate ?? upcomingCourse.date)}</span>
                   <span className="truncate text-[14px] tracking-[-0.35px] text-[#111111]">{upcomingCourse.date}</span>
                 </div>
                 <p className="mt-2 truncate text-[18px] font-bold leading-[1.4] tracking-[-0.45px] text-[#111111]">{upcomingCourse.title}</p>
@@ -180,6 +180,7 @@ export default function SavedCoursePage() {
       spotCount: spotCountOf(course),
       status: savedCourseStatus(course.status),
       zone: course.zone,
+      targetDate: course.travelDate ?? course.createdAt,
     };
   }, [upcomingCourses]);
 
@@ -194,7 +195,8 @@ export default function SavedCoursePage() {
     Promise.all([listSavedCourses(accessToken), listUpcomingSavedCourses(accessToken)])
       .then(([savedCourses, upcoming]) => {
         setCourses(savedCourses);
-        setUpcomingCourses(upcoming);
+        // 지난 여행은 "다가오는 여행"으로 보여주지 않는다.
+        setUpcomingCourses(upcoming.filter((course) => course.status !== "COMPLETED" && course.travelDate && getDaysUntil(course.travelDate) >= 0));
       })
       .catch(() => {
         setError("저장한 코스를 불러오지 못했습니다.");
@@ -208,6 +210,7 @@ export default function SavedCoursePage() {
     try {
       await deleteSavedCourse(accessToken, id);
       setCourses((prev) => prev?.filter((c) => c.id !== id) ?? null);
+      setUpcomingCourses((prev) => prev.filter((c) => c.id !== id));
     } catch {
       setError("코스 삭제에 실패했습니다.");
     } finally {
@@ -232,10 +235,9 @@ export default function SavedCoursePage() {
     );
   }
 
-  const latest = courses?.[0] ?? null;
   // "다가오는 여행"은 저장 순서가 아니라 travelDate 기준이어야 한다(모바일 뷰와 동일한 기준).
-  const upcoming = upcomingCourses[0] ?? latest;
-  const rest = courses?.slice(1) ?? [];
+  const upcoming = upcomingCourses[0] ?? null;
+  const rest = courses ?? [];
   const filteredRest = rest.filter((course) => savedCourseStatus(course.status) === selectedDesktopStatus);
 
   return (
@@ -271,7 +273,7 @@ export default function SavedCoursePage() {
                     <CardContent className="flex items-center gap-3 p-5">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-[6px]">
-                           <span className="inline-flex h-8 items-center rounded-full bg-[#ff1f4c] px-3 text-[14px] font-medium text-white">D-{getDaysUntil(upcoming.travelDate ?? upcoming.createdAt)}</span>
+                           <span className="inline-flex h-8 items-center rounded-full bg-[#ff1f4c] px-3 text-[14px] font-medium text-white">{formatDday(upcoming.travelDate ?? upcoming.createdAt)}</span>
                           <span className="text-[14px] leading-[1.4] tracking-[-0.35px] text-[#111111]">{formatDate(upcoming.travelDate ?? upcoming.createdAt)}</span>
                         </div>
 

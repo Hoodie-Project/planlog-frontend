@@ -1,5 +1,5 @@
 import { apiFetch } from "@/api/client";
-import type { CourseZone } from "@/types/course";
+import type { CongestionLevel, CourseZone } from "@/types/course";
 
 export type MeStatsDto = { savedCoursesCount: number; bookmarksCount: number; stampsCount: number; collectedZoneCount: number; totalZoneCount: number; recordsCount: number };
 export type RecentActivityDto = { type: "SAVED_COURSE" | "STAMP" | "RECORD"; title: string; occurredAt: string };
@@ -8,26 +8,33 @@ export type RecordDto = { id: string; title: string; travelDate: string; locatio
 export type RecordTraitsDto = { totalRecords: number; traits: Array<{ zone: CourseZone; label: string; count: number; percent: number }>; travelType: { zone: CourseZone; percent: number; title: string; description: string } | null };
 export type PlaceDto = { contentId: string; title: string; address?: string; image?: string | null; mapX?: string; mapY?: string; zone?: CourseZone; dist?: number; overview?: string };
 export type FestivalDto = PlaceDto & { eventStartDate?: string | null; eventEndDate?: string | null; isThisWeekend?: boolean };
+export type WeekdayCongestionDto = { weekdayCode: string; weekday: string; index: number; level: CongestionLevel; avgVisitors: number };
+export type CongestionDto = { weekdays: WeekdayCongestionDto[]; leastBusy: WeekdayCongestionDto | null; busiest: WeekdayCongestionDto | null };
+export type SpotCongestionDto = { matched: boolean; title: string; sigungu: string | null; days: Array<{ date: string; rate: number; level: CongestionLevel }> };
+export type RelatedSpotDto = { baseSpot: string; sigungu: string; related: Array<{ name: string; category: string; region: string; rank: number }> };
+export type CampingDto = { contentId: string; name: string; intro?: string; address?: string; sigungu?: string; induty?: string; mapX?: string; mapY?: string; tel?: string; image?: string; petAllowed: boolean };
+/** KorService2 detailPetTour2 원본 중 화면에 쓰는 필드 */
+export type PetInfoDto = { acmpyTypeCd?: string; acmpyNeedMtr?: string; etcAcmpyInfo?: string };
 export type CourseReviewSummaryDto = {
   totalCount: number;
   topMoods: Array<{ mood: string; count: number }>;
-  reviews: Array<{ contentId: string; title: string; visitedAt: string; note: string; mood: string }>;
+  reviews: Array<{ contentId: string; title: string; visitedAt: string; note: string; mood: string; isTrialAccount?: boolean }>;
 };
 export type AccommodationDto = PlaceDto & { contentTypeId: string; sigunguCode?: string; tel?: string; stayType?: "HEALING" | "VALUE" | "SOCIAL" | "CAMPING" | string | null };
+/** 백엔드 `GET /accommodations/:id` 응답. 숙박 상세(체크인 등)는 `intro` 아래 문자열로 내려온다. */
 export type AccommodationDetailDto = AccommodationDto & {
   overview?: string | null;
-  checkinTime?: string | null;
-  checkoutTime?: string | null;
-  checkin?: string | null;
-  checkout?: string | null;
-  roomCount?: number | null;
-  cookingAvailable?: boolean | null;
-  cooking?: boolean | null;
-  parkingAvailable?: boolean | null;
-  parking?: boolean | null;
-  reservationUrl?: string | null;
-  homepage?: string | null;
-  facilities?: string[] | null;
+  intro?: {
+    checkInTime?: string | null;
+    checkOutTime?: string | null;
+    roomCount?: string | null;
+    cooking?: string | null;
+    parking?: string | null;
+    infoCenter?: string | null;
+    reservationUrl?: string | null;
+    subFacility?: string | null;
+    amenities?: string[];
+  } | null;
 };
 
 const auth = (accessToken: string) => ({ accessToken });
@@ -52,12 +59,14 @@ export const getStampTraits = (accessToken: string) => apiFetch<{ totalStamps: n
 export const listFestivals = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<FestivalDto[]>("/api/festivals", { query });
 export const getCourseReviews = (contentIds: string[]) => apiFetch<CourseReviewSummaryDto>("/api/course-reviews", { query: { contentIds: contentIds.join(",") } });
 export const listAccommodations = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<AccommodationDto[]>("/api/accommodations", { query });
+export const listNearbyAccommodations = (query: { mapX: string; mapY: string; radius?: number; numOfRows?: number }) => apiFetch<AccommodationDto[]>("/api/accommodations/location", { query });
 export const getAccommodation = (contentId: string) => apiFetch<AccommodationDetailDto>(`/api/accommodations/${encodeURIComponent(contentId)}`);
-export const listCampings = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<PlaceDto[]>("/api/campings", { query });
-export const getCongestion = () => apiFetch<{ weekdays: Array<{ weekdayCode: string; weekday: string; index: number; level: string; avgVisitors: number }>; leastBusy: unknown; busiest: unknown }>("/api/congestion");
-export const listRelatedSpots = (query: Record<string, string | number | boolean | undefined>) => apiFetch<unknown[]>("/api/related-spots", { query });
+export const listCampings = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<CampingDto[]>("/api/campings", { query });
+export const getCongestion = () => apiFetch<CongestionDto>("/api/congestion");
+export const getSpotCongestion = (zone: CourseZone, title: string) => apiFetch<SpotCongestionDto>("/api/congestion/spot", { query: { zone, title } });
+export const listRelatedSpots = (query: Record<string, string | number | boolean | undefined>) => apiFetch<RelatedSpotDto[]>("/api/related-spots", { query });
 export const listPetSpots = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<PlaceDto[]>("/api/pet-spots", { query });
-export const getPetSpotInfo = (contentId: string) => apiFetch<unknown>(`/api/pet-spots/${encodeURIComponent(contentId)}/info`);
+export const getPetSpotInfo = (contentId: string) => apiFetch<PetInfoDto | null>(`/api/pet-spots/${encodeURIComponent(contentId)}/info`);
 export const listSpots = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<PlaceDto[]>("/api/spots", { query });
 export const getSpot = (contentId: string) => apiFetch<PlaceDto>(`/api/spots/${encodeURIComponent(contentId)}`);
 export const getSpotImages = (contentId: string) => apiFetch<string[]>(`/api/spots/${encodeURIComponent(contentId)}/images`);
