@@ -1,3 +1,4 @@
+import { getTodayString } from "@/lib/date";
 import type { CoursePreferenceInput } from "@/lib/schemas";
 import type { CourseDto, CourseStyle, CourseTransport, CourseZone, CreateCourseRequest } from "@/types/course";
 
@@ -102,6 +103,21 @@ export function toCreateCourseRequest(preferences: CoursePreferenceInput): Creat
     startTime: preferences.arrivalTime,
     startMapX: coordinates?.mapX,
     startMapY: coordinates?.mapY,
+    debug: false,
+  };
+}
+
+/** 보고 있는 코스와 같은 조건. 저장한 코스를 연 경우처럼 생성 조건이 남아 있지 않으면 코스 정보로 만든다 */
+export function toRegenerateRequest(course: CourseDto, lastRequest: CreateCourseRequest | null): CreateCourseRequest {
+  if (lastRequest && lastRequest.zone === course.zone && lastRequest.transport === course.transport && lastRequest.style === course.style) return lastRequest;
+  const travelDate = course.congestion?.date;
+  return {
+    zone: course.zone,
+    transport: course.transport,
+    style: course.style,
+    nights: course.nights,
+    spotCount: 3,
+    travelDate: travelDate && travelDate >= getTodayString() ? travelDate : undefined,
     debug: false,
   };
 }

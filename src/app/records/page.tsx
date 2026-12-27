@@ -196,7 +196,7 @@ export default function RecordsPage() {
         {records.length ? (
           <section className="mx-auto mt-[52px] max-w-[820px] md:mt-14">
             <h2 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">지난 여행 기록</h2>
-            <ul className="mt-[18px] grid gap-3 md:grid-cols-2">
+            <ul className="mt-[18px] grid grid-cols-1 gap-3 md:grid-cols-2">
               {records.slice(0, visibleRecords).map((record) => (
                 <li key={record.id}>
                   <Link className="block h-full rounded-2xl border border-[#f1f1f5] p-5 shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)] transition-transform hover:-translate-y-[1px]" href={`/records/${encodeURIComponent(record.id)}`}>

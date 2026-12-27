@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BadgeCheck, Bookmark, ChevronDown, ChevronLeft, Home, MessageCircleMore, Plus, RefreshCw, X } from "lucide-react";
 import { FavoriteButton } from "@/components/bookmark/FavoriteButton";
 import { CourseMapLayout } from "@/components/course-result/CourseMapLayout";
 import { MainShell } from "@/components/layout/MainShell";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/api/client";
+import { generateCourse } from "@/api/courses/generate";
 import { completeSavedCourse, createSavedCourse, getSavedCourse, startSavedCourse } from "@/api/saved-courses";
 import { createStamp, getStampEligibility, listStamps, type StampEligibilityDto } from "@/api/stamps";
 import { createRecord, getSpot, getSpotImages, type PlaceDto } from "@/api/platform";
@@ -18,7 +21,7 @@ import { getTodayString } from "@/lib/date";
 import type { SavedCourseDto } from "@/types/course";
 import { useAuthStore } from "@/store/auth-store";
 import { useCourseStore } from "@/store/course-store";
-import { formatMetersToKm, formatMinutes } from "@/lib/course-create";
+import { formatMetersToKm, formatMinutes, toRegenerateRequest } from "@/lib/course-create";
 
 type CourseMapPlace = {
   id: number;
@@ -67,6 +70,7 @@ function courseMarkerHtml(id: number, selected: boolean, hasSelection: boolean) 
 }
 
 export default function CourseResultPage() {
+  const router = useRouter();
   const generatedCourse = useCourseStore((state) => state.generatedCourse);
   const accessToken = useAuthStore((state) => state.accessToken);
   const openLoginModal = useAuthStore((state) => state.openLoginModal);
@@ -82,6 +86,8 @@ export default function CourseResultPage() {
   const completedRecordRef = useRef<string | null>(null);
   const [savedCourse, setSavedCourse] = useState<SavedCourseDto | null>(null);
   const [refreshOpen, setRefreshOpen] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
+  const lastRequest = useCourseStore((state) => state.lastRequest);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [stampEligibility, setStampEligibility] = useState<StampEligibilityDto | null>(null);
   const [location, setLocation] = useState<{ mapX: string; mapY: string } | null>(null);
@@ -160,11 +166,12 @@ export default function CourseResultPage() {
   const selectedPlacePosition = selectedPlace?.lat !== undefined && selectedPlace.lng !== undefined
     ? { lat: selectedPlace.lat, lng: selectedPlace.lng }
     : null;
+  const mainActionLabel = savedCourse?.status === "IN_PROGRESS" ? "코스 종료하기" : savedCourse?.status === "COMPLETED" ? "여행 기록 보기" : "코스 시작하기";
   const hasStay = Boolean(generatedCourse?.days.some((day) => day.items.some((item) => item.type === "STAY")));
   const courseTitle = generatedCourse ? `${generatedCourse.zoneLabel} 추천 코스` : "추천 코스";
   const { label: congestionLabel, className: congestionColor } = getCongestionMeta(generatedCourse?.congestion?.level);
   // 뚜벅이도 하루의 첫 장소까지 3km가 넘으면 대중교통으로 계산된다.
-  const startsByBus = generatedCourse?.transport === "WALK" && generatedCourse.days.some((day) => (day.items[0]?.distanceFromPrev ?? 0) > 3000);
+  const startsByBus = generatedCourse?.transport === "WALK" && generatedCourse.days.some((day) => day.items.some((item) => item.distanceFromPrev > 3000));
   const transportLabel = startsByBus ? "버스·도보" : generatedCourse?.transport === "WALK" ? "도보" : generatedCourse?.transport === "KTX" ? "KTX" : "자동차";
 
   useEffect(() => {
@@ -261,6 +268,31 @@ export default function CourseResultPage() {
       setSaveStatus("error");
       setNotice(error instanceof ApiError ? error.message : "코스 저장에 실패했습니다.");
     }
+  };
+
+  const handleRegenerate = async () => {
+    if (!generatedCourse || regenerating) return;
+    setRegenerating(true);
+    setNotice(null);
+    try {
+      const course = await generateCourse(toRegenerateRequest(generatedCourse, lastRequest));
+      if (course.days.every((day) => day.items.length === 0)) throw new Error("다른 코스를 찾지 못했어요. 조건을 바꿔 보세요.");
+      setSavedCourse(null);
+      setSaveStatus("idle");
+      setSelectedPlaceId(null);
+      setGeneratedCourse(course);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "코스를 다시 만들지 못했어요.");
+    } finally {
+      setRegenerating(false);
+      setRefreshOpen(false);
+    }
+  };
+
+  const handleMainAction = () => {
+    if (savedCourse?.status === "COMPLETED") router.push("/records");
+    else if (savedCourse?.status === "IN_PROGRESS") setReviewOpen(true);
+    else void handleStartCourse();
   };
 
   const handleStartCourse = async () => {
@@ -422,8 +454,8 @@ export default function CourseResultPage() {
           <StayLink hasStay={hasStay} />
           <CourseReasons reasons={generatedCourse.reasons} />
           <div className="sticky bottom-0 mt-6 bg-white pb-1 pt-3">
-            <button className="inline-flex h-12 w-full items-center justify-center rounded-[16px] bg-[#ff1f4c] text-[18px] font-bold tracking-[-0.45px] text-white disabled:cursor-not-allowed disabled:bg-[#d4d4d4]" disabled={saveStatus === "saving" || savedCourse?.status === "COMPLETED"} onClick={savedCourse?.status === "IN_PROGRESS" ? () => setReviewOpen(true) : handleStartCourse} type="button">
-              {savedCourse?.status === "IN_PROGRESS" ? "코스 종료하기" : savedCourse?.status === "COMPLETED" ? "코스 완료" : "코스 시작하기"}
+            <button className="inline-flex h-12 w-full items-center justify-center rounded-[16px] bg-[#ff1f4c] text-[18px] font-bold tracking-[-0.45px] text-white disabled:cursor-not-allowed disabled:bg-[#d4d4d4]" disabled={saveStatus === "saving"} onClick={handleMainAction} type="button">
+              {mainActionLabel}
             </button>
           </div>
         </div>}
@@ -440,8 +472,8 @@ export default function CourseResultPage() {
           <p>이동거리({transportLabel}): {formatMetersToKm(generatedCourse.totalDistance)}</p>
           <p>총 이동시간: {formatMinutes(generatedCourse.totalTravelMinutes)}</p>
         </div>
-        <button className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-[16px] bg-[#ff1f4c] text-[18px] font-bold tracking-[-0.45px] text-white disabled:cursor-not-allowed disabled:bg-[#d4d4d4]" disabled={saveStatus === "saving" || savedCourse?.status === "COMPLETED"} onClick={savedCourse?.status === "IN_PROGRESS" ? () => setReviewOpen(true) : handleStartCourse} type="button">
-          {savedCourse?.status === "IN_PROGRESS" ? "코스 종료하기" : savedCourse?.status === "COMPLETED" ? "코스 완료" : "코스 시작하기"}
+        <button className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-[16px] bg-[#ff1f4c] text-[18px] font-bold tracking-[-0.45px] text-white disabled:cursor-not-allowed disabled:bg-[#d4d4d4]" disabled={saveStatus === "saving"} onClick={handleMainAction} type="button">
+          {mainActionLabel}
         </button>
       </div>}
       panel={
@@ -449,8 +481,8 @@ export default function CourseResultPage() {
           <div>
             <h1 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">{courseTitle}</h1>
             <div className="mt-[13px] flex flex-wrap items-center gap-1">
-              <button className="inline-flex h-8 items-center justify-center rounded-full bg-[#ff1f4c] px-4 text-[14px] font-bold tracking-[-0.35px] text-white transition hover:bg-[#eb1b47] disabled:cursor-not-allowed disabled:bg-[#d4d4d4]" disabled={saveStatus === "saving" || savedCourse?.status === "COMPLETED"} onClick={savedCourse?.status === "IN_PROGRESS" ? () => setReviewOpen(true) : handleStartCourse} type="button">
-                {savedCourse?.status === "IN_PROGRESS" ? "코스 종료하기" : savedCourse?.status === "COMPLETED" ? "코스 완료" : "코스 시작하기"}
+              <button className="inline-flex h-8 items-center justify-center rounded-full bg-[#ff1f4c] px-4 text-[14px] font-bold tracking-[-0.35px] text-white transition hover:bg-[#eb1b47] disabled:cursor-not-allowed disabled:bg-[#d4d4d4]" disabled={saveStatus === "saving"} onClick={handleMainAction} type="button">
+                {mainActionLabel}
               </button>
               <button aria-label={savedCourse ? "코스 저장 완료" : "코스 저장"} className="inline-flex h-8 items-center justify-center rounded-full border border-[#ff1f4c] px-3 text-[#ff1f4c]" disabled={saveStatus === "saving" || Boolean(savedCourse)} onClick={handleSaveCourse} type="button"><Bookmark className={`h-4 w-4 ${savedCourse ? "fill-[#ff1f4c]" : ""}`} /></button>
               <button className="inline-flex h-8 items-center justify-center rounded-full bg-[#ffeaee] px-4 text-[14px] font-bold tracking-[-0.35px] text-[#111111] transition hover:bg-[#ffe0e7]" onClick={() => setRefreshOpen(true)} type="button">
@@ -488,7 +520,7 @@ export default function CourseResultPage() {
         </div>
       }
     />
-      {refreshOpen ? <ConfirmModal confirmLabel="다시 추천받기" description={"새로운 코스를 만들면\n지금 보고 있는 코스는 사라져요!\n마음에 드는 코스라면 먼저 저장해 주세요."} onClose={() => setRefreshOpen(false)} onConfirm={() => { setGeneratedCourse(null); setRefreshOpen(false); window.location.assign("/course/create?step=1"); }} title="다른 코스를 추천받을까요?" /> : null}
+      {refreshOpen ? <ConfirmModal confirmLabel={regenerating ? "만드는 중..." : "다시 추천받기"} description={savedCourse ? "같은 조건으로 새로운 코스를 만들어요.\n지금 코스는 저장한 코스에 남아 있어요." : "같은 조건으로 새로운 코스를 만들면\n지금 보고 있는 코스는 사라져요!\n마음에 드는 코스라면 먼저 저장해 주세요."} onClose={() => setRefreshOpen(false)} onConfirm={handleRegenerate} pending={regenerating} secondary={{ label: "조건을 바꿔서 만들기", onClick: () => { setGeneratedCourse(null); setRefreshOpen(false); window.location.assign("/course/create?step=1"); } }} title="다른 코스를 추천받을까요?" /> : null}
       {reviewOpen ? <StampReviewModal mode="write" onClose={() => setReviewOpen(false)} onSave={handleCompleteCourse} saving={completing} /> : null}
       {leaveOpen ? <ConfirmModal confirmLabel="나가기" description={"저장하지 않은 코스는 다시 볼 수 없어요.\n마음에 드는 코스라면 먼저 저장해 주세요."} onClose={cancelLeave} onConfirm={() => window.history.back()} title="코스 화면에서 나갈까요?" /> : null}
       {notice ? <p className="fixed inset-x-4 bottom-[104px] z-[70] mx-auto max-w-[400px] rounded-2xl bg-[#111111] px-5 py-3 text-center text-[14px] leading-[1.5] tracking-[-0.35px] text-white shadow-lg md:bottom-8" role="alert">{notice}</p> : null}
@@ -513,7 +545,7 @@ function CourseResultEmptyState({ hasEmptyGeneratedCourse = false }: { hasEmptyG
         <div aria-hidden="true" className="absolute inset-0 scale-[1.02] bg-cover bg-center bg-no-repeat blur-[6px]" style={{ backgroundImage: "url('/images/course/result-empty-map.svg')" }} />
         <div className="absolute inset-0 bg-[rgba(255,255,255,0.42)]" />
         <div className="relative mx-auto flex min-h-[calc(100vh-80px)] max-w-[1920px]">
-          <aside className="hidden w-16 shrink-0 border-r border-[#e5e5ec] bg-white/95 lg:block">
+          <aside className="hidden w-16 shrink-0 border-r border-[#e5e5ec] bg-white/95 md:block">
             <div className="flex flex-col py-6">
               <div className="flex h-[72px] flex-col items-center justify-center gap-1 border-y border-[#e5e5ec] text-[#111111]"><ArrowUpRight className="h-5 w-5" strokeWidth={2.2} /><span className="text-[11px] font-bold tracking-[-0.3px]">추천 코스</span></div>
               <Link className="flex h-[72px] flex-col items-center justify-center gap-1 border-b border-[#e5e5ec] text-[#999999]" href="/course/result/stays"><Home className="h-5 w-5" strokeWidth={2.1} /><span className="text-[11px] font-bold tracking-[-0.3px]">추천 숙소</span></Link>
@@ -545,10 +577,10 @@ function StampControl({ eligibility, onReceiveStamp, onRequestLocation, pending 
 function PlaceOverlay({ place, onClose, eligibility, onReceiveStamp, onRequestLocation, stampPending }: { place: CourseMapPlace; onClose: () => void; eligibility: StampEligibilityDto | null; onReceiveStamp: () => void; onRequestLocation: () => void; stampPending: boolean }) {
   return (
     <>
-      <div className="absolute left-4 top-4 z-20 hidden xl:block">
+      <div className="absolute left-4 top-4 z-20 hidden md:block">
         <div className="overflow-hidden rounded-[16px] border border-[#e5e5ec] bg-white shadow-[0px_2px_6px_rgba(17,17,17,0.08)]">
           <div className="flex h-[calc(100vh-112px)] min-h-[560px] w-[350px] flex-col overflow-y-auto">
-            <div className="flex items-center justify-between px-4 py-4"><button className="text-[#111111]" onClick={onClose} type="button"><ChevronLeft className="h-6 w-6" strokeWidth={1.9} /></button><button className="text-[#111111]" onClick={onClose} type="button"><X className="h-6 w-6" strokeWidth={1.9} /></button></div>
+            <div className="flex items-center justify-between px-4 py-4"><button aria-label="뒤로" className="tap-target text-[#111111]" onClick={onClose} type="button"><ChevronLeft className="h-6 w-6" strokeWidth={1.9} /></button><button aria-label="장소 상세 닫기" className="tap-target text-[#111111]" onClick={onClose} type="button"><X className="h-6 w-6" strokeWidth={1.9} /></button></div>
             <div className="border-b border-[#e5e5ec] px-4 pb-4">
               <div className="flex h-[224px] items-center justify-center overflow-hidden rounded-[2px] bg-[#f5f5f5] text-[14px] text-[#767676]">{place.image ? <img alt={place.name} className="h-full w-full object-cover" src={place.image} /> : "이미지 준비 중"}</div>
               <div className="mt-3"><div className="flex items-start justify-between gap-2"><h3 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">{place.name}</h3><FavoriteButton className="-mr-2 -mt-1" image={place.image} targetId={place.contentId} targetType="SPOT" title={place.name} /></div><div className="mt-1 flex flex-wrap items-center gap-2 text-[16px] tracking-[-0.4px] text-[#111111]">{place.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></div>
@@ -558,9 +590,8 @@ function PlaceOverlay({ place, onClose, eligibility, onReceiveStamp, onRequestLo
             </div>
           </div>
         </div>
-        <button className="absolute left-[350px] top-[420px] flex h-[60px] w-10 items-center justify-center rounded-br-[16px] rounded-tr-[16px] border border-[#e5e5ec] border-l-0 bg-white shadow-[0px_2px_6px_rgba(17,17,17,0.08)]" onClick={onClose} type="button"><ChevronLeft className="h-6 w-6 text-[#111111]" strokeWidth={1.9} /></button>
+        <button aria-label="장소 상세 접기" className="absolute left-[350px] top-[420px] hidden h-[60px] xl:flex w-10 items-center justify-center rounded-br-[16px] rounded-tr-[16px] border border-[#e5e5ec] border-l-0 bg-white shadow-[0px_2px_6px_rgba(17,17,17,0.08)]" onClick={onClose} type="button"><ChevronLeft className="h-6 w-6 text-[#111111]" strokeWidth={1.9} /></button>
       </div>
-      <div className="absolute inset-x-4 top-4 z-20 hidden md:block xl:hidden"><div className="overflow-hidden rounded-[16px] border border-[#e5e5ec] bg-white shadow-[0px_2px_6px_rgba(17,17,17,0.08)]"><div className="flex items-center justify-between px-4 py-3"><button className="text-[#111111]" onClick={onClose} type="button"><ChevronLeft className="h-5 w-5" strokeWidth={1.9} /></button><button className="text-[#111111]" onClick={onClose} type="button"><X className="h-5 w-5" strokeWidth={1.9} /></button></div><div className="border-t border-[#f2f2f4] px-4 pb-4 pt-1"><p className="text-[20px] font-bold tracking-[-0.5px] text-[#111111]">{place.name}</p><p className="mt-1 text-[14px] leading-[1.4] tracking-[-0.35px] text-[#111111]">{place.address}</p><StampControl eligibility={eligibility} onReceiveStamp={onReceiveStamp} onRequestLocation={onRequestLocation} pending={stampPending} /></div></div></div>
     </>
   );
 }
@@ -591,8 +622,4 @@ function MobilePlacePanel({ place, detail, images, onClose, eligibility, onRecei
       {image ? <img alt={place.name} className="mt-4 aspect-[4/3] w-full rounded-[4px] object-cover" src={image} /> : <div className="mt-4 flex aspect-[4/3] items-center justify-center rounded-[4px] bg-[#f5f5f5] text-[14px] text-[#767676]">이미지 준비 중</div>}
     </div>
   );
-}
-
-function ConfirmModal({ title, description, confirmLabel, onConfirm, onClose }: { title: string; description: string; confirmLabel: string; onConfirm: () => void; onClose: () => void }) {
-  return <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/20 px-4 backdrop-blur-sm" onClick={onClose}><section aria-modal="true" className="w-full max-w-[360px] rounded-2xl bg-white p-7 text-center shadow-xl" onClick={(event) => event.stopPropagation()} role="dialog"><h2 className="text-[18px] font-bold text-[#111]">{title}</h2><p className="mt-3 whitespace-pre-line text-[14px] leading-5 text-[#555]">{description}</p><div className="mt-6 flex gap-2"><button className="h-10 flex-1 rounded-lg border border-[#e5e5ec] text-[14px]" onClick={onClose} type="button">취소</button><button className="h-10 flex-1 rounded-lg bg-[#ff1f4c] text-[14px] font-bold text-white" onClick={onConfirm} type="button">{confirmLabel}</button></div></section></div>;
 }

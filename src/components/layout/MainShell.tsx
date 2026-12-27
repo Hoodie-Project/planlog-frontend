@@ -81,7 +81,7 @@ export function MainShell({
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <header className={`sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur ${mobileHeaderHidden ? "hidden md:block" : ""}`}>
-        <div className="mx-auto flex h-20 max-w-[1240px] items-center justify-between px-4 lg:px-0">
+        <div className="mx-auto flex h-20 max-w-[1240px] items-center justify-between px-4 min-[1280px]:px-0">
           <Link className="tap-target text-2xl font-extrabold tracking-tight text-[#f30031]" href="/">
             PLANLOG
           </Link>

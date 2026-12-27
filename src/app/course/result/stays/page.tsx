@@ -83,18 +83,18 @@ function formatStayDistance(dist?: string | number | null) {
   return meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)}m` : `${(meters / 1000).toFixed(1)}km`;
 }
 
-function StayDetailPanel({ detail, detailError, hasStay, isLoading, stay, onClose, onSelect }: { hasStay: boolean; detail: AccommodationDetailDto | null; detailError: string | null; isLoading: boolean; stay: AccommodationDto; onClose: () => void; onSelect: () => void }) {
+function StayDetailPanel({ detail, detailError, hasCourse, hasStay, isLoading, stay, onClose, onSelect }: { hasCourse: boolean; hasStay: boolean; detail: AccommodationDetailDto | null; detailError: string | null; isLoading: boolean; stay: AccommodationDto; onClose: () => void; onSelect: () => void }) {
   const accommodation = detail ?? stay;
   const image = secureImageUrl(accommodation.image);
   const reservationUrl = getReservationUrl(detail);
   const tel = accommodation.tel || detail?.intro?.infoCenter;
 
-  return <div className="absolute left-4 top-4 z-20 hidden xl:block">
+  return <div className="absolute left-4 top-4 z-20 hidden md:block">
     <section className="h-[calc(100vh-128px)] min-h-[650px] w-[350px] overflow-y-auto rounded-2xl border border-[#e5e5ec] bg-white shadow-[0px_2px_6px_rgba(17,17,17,0.08)]">
       <div className="flex items-center justify-between px-6 py-5"><ChevronLeft className="h-6 w-6" strokeWidth={1.8} /><button aria-label="숙소 상세 닫기" onClick={onClose} type="button"><X className="h-6 w-6" strokeWidth={1.8} /></button></div>
       <div className="px-6 pb-8">
         <h2 className="text-[24px] font-bold tracking-[-0.6px] text-[#111111]">{accommodation.title}</h2>
-        <div className="mt-4 flex gap-2"><button className="tap-target h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : "코스에 추가하기"}</button>{reservationUrl ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={reservationUrl} rel="noreferrer" target="_blank">예약 페이지</a> : image ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={image} rel="noreferrer" target="_blank">이미지 보기</a> : null}</div>
+        <div className="mt-4 flex gap-2"><button className="tap-target h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : hasCourse ? "코스에 추가하기" : "코스 먼저 만들기"}</button>{reservationUrl ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={reservationUrl} rel="noreferrer" target="_blank">예약 페이지</a> : image ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={image} rel="noreferrer" target="_blank">이미지 보기</a> : null}</div>
         {isLoading ? <p className="mt-5 text-[13px] text-[#777]">숙소 상세 정보를 불러오는 중이에요.</p> : null}
         {detailError ? <p className="mt-5 text-[13px] text-[#f30031]">{detailError}</p> : null}
         <div className="mt-6 space-y-2 text-[14px] leading-[1.5] tracking-[-0.35px] text-[#505050]">
@@ -111,7 +111,7 @@ function StayDetailPanel({ detail, detailError, hasStay, isLoading, stay, onClos
   </div>;
 }
 
-function MobileStayDetailPanel({ detail, detailError, hasStay, isLoading, stay, onClose, onSelect }: { hasStay: boolean; detail: AccommodationDetailDto | null; detailError: string | null; isLoading: boolean; stay: AccommodationDto; onClose: () => void; onSelect: () => void }) {
+function MobileStayDetailPanel({ detail, detailError, hasCourse, hasStay, isLoading, stay, onClose, onSelect }: { hasCourse: boolean; hasStay: boolean; detail: AccommodationDetailDto | null; detailError: string | null; isLoading: boolean; stay: AccommodationDto; onClose: () => void; onSelect: () => void }) {
   const accommodation = detail ?? stay;
   const image = secureImageUrl(accommodation.image);
   const reservationUrl = getReservationUrl(detail);
@@ -124,7 +124,7 @@ function MobileStayDetailPanel({ detail, detailError, hasStay, isLoading, stay, 
     </div>
     <h2 className="mt-5 text-[24px] font-bold tracking-[-0.6px] text-[#111111]">{accommodation.title}</h2>
     <div className="mt-4 flex flex-wrap gap-2">
-      <button className="tap-target h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : "코스에 추가하기"}</button>
+      <button className="tap-target h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : hasCourse ? "코스에 추가하기" : "코스 먼저 만들기"}</button>
       {reservationUrl ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={reservationUrl} rel="noreferrer" target="_blank">예약 페이지</a> : image ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={image} rel="noreferrer" target="_blank">이미지 보기</a> : null}
     </div>
     {isLoading ? <p className="mt-5 text-[13px] text-[#777]">숙소 상세 정보를 불러오는 중이에요.</p> : null}
@@ -270,6 +270,11 @@ export default function CourseStayPage() {
       return;
     }
     if (!selectedStay) return;
+    if (!generatedCourse) {
+      // 넣을 코스가 없으면 코스부터 만들게 한다.
+      router.push("/course/create?step=1");
+      return;
+    }
     setSelectionError(null);
     setSelectionStep("confirm");
   };
@@ -325,7 +330,7 @@ export default function CourseStayPage() {
   );
 
   return <>
-    <CourseMapLayout center={center} focus={selectedStay ? { lat: Number(selectedStay.mapY), lng: Number(selectedStay.mapX) } : center} mapOverlay={selectedStay ? <StayDetailPanel detail={selectedStayDetail} detailError={detailError} hasStay={Boolean(currentStayItem)} isLoading={isDetailLoading} onClose={() => setSelectedStayId(null)} onSelect={openStayConfirmation} stay={selectedStay} /> : null} markers={markers} mobilePanel={selectedStay ? <MobileStayDetailPanel detail={selectedStayDetail} detailError={detailError} hasStay={Boolean(currentStayItem)} isLoading={isDetailLoading} onClose={() => setSelectedStayId(null)} onSelect={openStayConfirmation} stay={selectedStay} /> : undefined} mobilePanelExpandWhenRendered={Boolean(selectedStay)} mobileSummary={<div><h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#111111]">추천 숙소</h2><p className="mt-2 text-[14px] leading-[1.4] tracking-[-0.35px] text-[#505050]">{isLoading ? "추천 숙소를 불러오는 중이에요." : "코스와 가까운 숙소를 확인해 보세요!"}</p></div>} onMarkerClick={selectStayByMarkerId} panel={content} />
+    <CourseMapLayout center={center} focus={selectedStay ? { lat: Number(selectedStay.mapY), lng: Number(selectedStay.mapX) } : center} mapOverlay={selectedStay ? <StayDetailPanel hasCourse={Boolean(generatedCourse)} detail={selectedStayDetail} detailError={detailError} hasStay={Boolean(currentStayItem)} isLoading={isDetailLoading} onClose={() => setSelectedStayId(null)} onSelect={openStayConfirmation} stay={selectedStay} /> : null} markers={markers} mobilePanel={selectedStay ? <MobileStayDetailPanel hasCourse={Boolean(generatedCourse)} detail={selectedStayDetail} detailError={detailError} hasStay={Boolean(currentStayItem)} isLoading={isDetailLoading} onClose={() => setSelectedStayId(null)} onSelect={openStayConfirmation} stay={selectedStay} /> : undefined} mobilePanelExpandWhenRendered={Boolean(selectedStay)} mobileSummary={<div><h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#111111]">추천 숙소</h2><p className="mt-2 text-[14px] leading-[1.4] tracking-[-0.35px] text-[#505050]">{isLoading ? "추천 숙소를 불러오는 중이에요." : "코스와 가까운 숙소를 확인해 보세요!"}</p></div>} onMarkerClick={selectStayByMarkerId} panel={content} />
     {selectionStep === "confirm" ? <StaySelectionConfirm hasStay={Boolean(currentStayItem)} error={selectionError} isSubmitting={isChangingStay} onCancel={() => setSelectionStep(null)} onConfirm={changeStayInCourse} /> : null}
   </>;
 }

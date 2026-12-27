@@ -76,7 +76,7 @@ export default function MyPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {([ ["D-Day 알림", "ddayAlert"], ["축제 알림", "festivalAlert"], ["코스 리마인드", "courseReminder"] ] as const).map(([label, key]) => (
-                  <button key={key} className="flex w-full items-center justify-between rounded-lg border p-4 text-left" onClick={() => toggleSetting(key)} type="button">
+                  <button key={key} aria-checked={Boolean(settings?.[key])} role="switch" className="flex w-full items-center justify-between rounded-lg border p-4 text-left" onClick={() => toggleSetting(key)} type="button">
                     <span>{label}</span>
                     <span className={`text-sm ${settings?.[key] ? "text-[#ff1f4c]" : "text-slate-400"}`}>{settings?.[key] ? "ON" : "OFF"}</span>
                   </button>

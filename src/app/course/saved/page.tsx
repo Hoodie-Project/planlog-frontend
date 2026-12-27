@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { MainShell } from "@/components/layout/MainShell";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { deleteSavedCourse, listSavedCourses, listUpcomingSavedCourses } from "@/api/saved-courses";
@@ -104,7 +105,7 @@ function SavedCourseMobileView({ courses, upcoming, loading, error, onUpcomingCo
         </section>
 
         <section className="mt-[52px]">
-          <div className="flex items-center gap-2 whitespace-nowrap">
+          <div className="flex flex-wrap items-center gap-2 whitespace-nowrap">
             <h2 className="mr-auto text-[20px] font-medium leading-[1.4] tracking-[-0.5px] text-[#111111]">저장한 코스 목록</h2>
             {(Object.keys(statusMeta) as SavedCourseStatus[]).map((status) => (
               <button
@@ -204,6 +205,8 @@ export default function SavedCoursePage() {
       });
   }, [accessToken, hydrated]);
 
+  const [removeTarget, setRemoveTarget] = useState<SavedCourseDto | null>(null);
+
   const handleRemove = async (id: string) => {
     if (!accessToken) return;
     setRemovingId(id);
@@ -215,6 +218,7 @@ export default function SavedCoursePage() {
       setError("코스 삭제에 실패했습니다.");
     } finally {
       setRemovingId(null);
+      setRemoveTarget(null);
     }
   };
 
@@ -287,9 +291,9 @@ export default function SavedCoursePage() {
                       </div>
 
                       <button
-                        className="text-[12px] text-[#999999] underline disabled:opacity-50"
+                        className="tap-target text-[12px] text-[#767676] underline disabled:opacity-50"
                         disabled={removingId === upcoming.id}
-                        onClick={(event) => { event.stopPropagation(); handleRemove(upcoming.id); }}
+                        onClick={(event) => { event.stopPropagation(); setRemoveTarget(upcoming); }}
                         type="button"
                       >
                         삭제
@@ -324,19 +328,21 @@ export default function SavedCoursePage() {
                         <Card key={course.id} className="cursor-pointer rounded-2xl border-[#F1F1F5] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => router.push(`/course/saved/${encodeURIComponent(course.id)}`)} role="link" tabIndex={0}>
                           <CardContent className="flex h-20 items-center justify-between gap-3 px-[19px] py-4">
                             <ThemeIcon zone={course.zone} />
-                            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                                <p className="truncate whitespace-nowrap text-[14px] font-semibold leading-[1.4] text-[#111111]">{course.title}</p>
-                                <span className="shrink-0 whitespace-nowrap text-[12px] leading-[1.4] tracking-[-0.3px] text-[#111111]">{formatDate(course.travelDate ?? course.createdAt)}</span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[14px] font-semibold leading-[1.4] text-[#111111]">{course.title}</p>
+                              <div className="mt-1 flex items-center gap-2 whitespace-nowrap text-[12px] leading-[1.4] tracking-[-0.3px] text-[#505050]">
+                                <span>{formatDate(course.travelDate ?? course.createdAt)}</span>
                                 <span className="h-[10px] w-px rounded-[9px] bg-[#999999]" />
-                                <span className="shrink-0 whitespace-nowrap text-[12px] leading-[1.4] tracking-[-0.3px] text-[#111111]">장소 {spotCountOf(course)}곳</span>
-                                <span className={`shrink-0 rounded-full px-2 py-1 text-[12px] font-semibold leading-[1.4] tracking-[-0.3px] ${meta.badgeClassName}`}>{meta.label}</span>
+                                <span>장소 {spotCountOf(course)}곳</span>
+                                <span className={`rounded-full px-2 py-0.5 font-semibold ${meta.badgeClassName}`}>{meta.label}</span>
+                              </div>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-3">
                               <button
-                                className="text-[12px] text-[#999999] underline disabled:opacity-50"
+                                className="tap-target text-[12px] text-[#767676] underline disabled:opacity-50"
                                 disabled={removingId === course.id}
-                                onClick={(event) => { event.stopPropagation(); handleRemove(course.id); }}
+                                onClick={(event) => { event.stopPropagation(); setRemoveTarget(course); }}
                                 type="button"
                               >
                                 삭제
@@ -354,6 +360,7 @@ export default function SavedCoursePage() {
           )}
         </div>
       </div>
+      {removeTarget ? <ConfirmModal confirmLabel={removingId ? "삭제하는 중..." : "삭제하기"} description={`${removeTarget.title}\n삭제한 코스는 다시 되돌릴 수 없어요.`} onClose={() => setRemoveTarget(null)} onConfirm={() => handleRemove(removeTarget.id)} pending={Boolean(removingId)} title="코스를 삭제할까요?" /> : null}
     </MainShell>
   );
 }

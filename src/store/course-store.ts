@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { CoursePreferenceDraft } from "@/lib/schemas";
-import type { CourseDto } from "@/types/course";
+import type { CourseDto, CreateCourseRequest } from "@/types/course";
 
 export type SavedCourseStatus = "WAITING" | "IN_PROGRESS" | "COMPLETED";
 
@@ -18,11 +18,14 @@ export type SavedCourse = {
 type CourseStore = {
   preferences: CoursePreferenceDraft;
   generatedCourse: CourseDto | null;
+  /** 마지막 코스 생성 조건. 같은 조건으로 다시 추천받을 때 쓴다 */
+  lastRequest: CreateCourseRequest | null;
   activeSavedCourseId: string | null;
   savedCourses: SavedCourse[];
   updatePreferences: (payload: Partial<CoursePreferenceDraft>) => void;
   setGeneratedCourse: (course: CourseDto | null) => void;
   setActiveSavedCourseId: (id: string | null) => void;
+  setLastRequest: (request: CreateCourseRequest) => void;
   saveGeneratedCourse: () => string | null;
   startCourse: (courseId: string) => void;
   completeCourse: (courseId: string, review: string) => void;
@@ -51,6 +54,7 @@ export const useCourseStore = create<CourseStore>()(
     (set, get) => ({
       preferences: defaultPreferences,
       generatedCourse: null,
+      lastRequest: null,
       activeSavedCourseId: null,
       savedCourses: initialSavedCourses,
       updatePreferences: (payload) =>
@@ -63,6 +67,7 @@ export const useCourseStore = create<CourseStore>()(
         })),
       setGeneratedCourse: (generatedCourse) => set({ generatedCourse, activeSavedCourseId: null }),
       setActiveSavedCourseId: (activeSavedCourseId) => set({ activeSavedCourseId }),
+      setLastRequest: (lastRequest) => set({ lastRequest }),
       saveGeneratedCourse: () => {
         const { generatedCourse, preferences, savedCourses } = get();
 
@@ -117,6 +122,7 @@ export const useCourseStore = create<CourseStore>()(
       partialize: (state) => ({
         preferences: state.preferences,
         generatedCourse: state.generatedCourse,
+        lastRequest: state.lastRequest,
         activeSavedCourseId: state.activeSavedCourseId,
         savedCourses: state.savedCourses,
       }),

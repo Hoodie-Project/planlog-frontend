@@ -61,7 +61,7 @@ export function CourseMapLayout({ panel, mobileSummary, mobilePanel, mobileExpan
     <MainShell mobileFooterHidden mobileHeaderHidden>
       <section className="relative h-[100svh] overflow-hidden bg-white md:h-[calc(100vh-80px)]">
         <div className="relative mx-auto flex h-full max-w-[1920px]">
-          <aside className="hidden h-full w-16 shrink-0 border-r border-[#e5e5ec] bg-white lg:block">
+          <aside className="hidden h-full w-16 shrink-0 border-r border-[#e5e5ec] bg-white md:block">
             <div className="flex flex-col py-6">
               {stageNavItems.map((item, index) => {
                 const active = item.href !== "#" && pathname === item.href;
@@ -77,7 +77,7 @@ export function CourseMapLayout({ panel, mobileSummary, mobilePanel, mobileExpan
               })}
             </div>
           </aside>
-          <aside className="relative z-10 hidden h-full w-[350px] shrink-0 overflow-x-hidden overflow-y-auto border-r border-[#e8e8ee] bg-white xl:block">{panel}</aside>
+          <aside className="relative z-10 hidden h-full w-[300px] shrink-0 overflow-x-hidden overflow-y-auto border-r border-[#e8e8ee] bg-white md:block xl:w-[350px]">{panel}</aside>
           <div className="relative h-full flex-1 overflow-hidden">
             <NaverMap
               center={center}

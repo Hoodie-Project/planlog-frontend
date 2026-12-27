@@ -9,10 +9,11 @@ import completedStampIcon from "@/asset/svgs/completed-stamp.svg";
 import mountainStampIcon from "@/asset/svgs/completed-stamp-mountain.svg";
 import natureStampIcon from "@/asset/svgs/completed-stamp-nature.svg";
 import photoCameraIcon from "@/asset/svgs/photo-camera.svg";
-import { getSavedCourse } from "@/api/saved-courses";
+import { deleteSavedCourse, getSavedCourse } from "@/api/saved-courses";
 import { listStamps, type StampDto } from "@/api/stamps";
 import { listRecords, type RecordDto } from "@/api/platform";
 import { MainShell } from "@/components/layout/MainShell";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { StampReviewModal } from "@/components/review/StampReviewModal";
 import { getStampReview } from "@/lib/stamp-review";
 import { useAuthStore } from "@/store/auth-store";
@@ -73,6 +74,21 @@ export default function SavedCourseDetailPage() {
   const selectedStamp = completedStamps.find((stamp) => stamp.id === selectedStampId) ?? null;
   const selectedStampReview = selectedStamp ? getStampReview(selectedStamp, records) : null;
 
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const removeCourse = async () => {
+    if (!accessToken || !course || removing) return;
+    setRemoving(true);
+    try {
+      await deleteSavedCourse(accessToken, course.id);
+      router.replace("/course/saved");
+    } catch {
+      setError("코스를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setRemoving(false);
+      setRemoveOpen(false);
+    }
+  };
+
   const openCourse = () => {
     if (!course) return;
     setGeneratedCourse(course.payload);
@@ -118,6 +134,7 @@ export default function SavedCourseDetailPage() {
               </ul>
               <button className="mt-5 h-12 w-full rounded-2xl bg-[#ff1f4c] text-[15px] font-semibold tracking-[-0.35px] text-white" onClick={openCourse} type="button">{course.status === "IN_PROGRESS" ? "여행 이어가기" : course.status === "COMPLETED" ? "지도에서 다시 보기" : "지도에서 보고 시작하기"}</button>
               {course.status !== "COMPLETED" && course.travelDate ? <Link className="mt-2 flex h-12 items-center justify-center rounded-2xl border border-[#e5e5ec] text-[15px] font-semibold tracking-[-0.35px] text-[#111111]" href="/mates">같은 날 떠나는 여행 메이트 찾기</Link> : null}
+              <button className="mt-3 h-10 w-full text-[14px] tracking-[-0.35px] text-[#767676] underline underline-offset-4" onClick={() => setRemoveOpen(true)} type="button">코스 삭제하기</button>
             </article>
           </section>
 
@@ -136,6 +153,7 @@ export default function SavedCourseDetailPage() {
         </> : null}
       </div>
       {selectedStamp && selectedStampReview ? <StampReviewModal emotion={selectedStampReview.emotion} mode="read" onClose={() => setSelectedStampId(null)} review={selectedStampReview.review} /> : null}
+      {removeOpen && course ? <ConfirmModal confirmLabel={removing ? "삭제하는 중..." : "삭제하기"} description={"삭제한 코스는 다시 되돌릴 수 없어요."} onClose={() => setRemoveOpen(false)} onConfirm={removeCourse} pending={removing} title="코스를 삭제할까요?" /> : null}
     </MainShell>
   );
 }

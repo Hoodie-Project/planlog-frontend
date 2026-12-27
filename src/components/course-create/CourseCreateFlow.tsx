@@ -128,6 +128,7 @@ export function CourseCreateFlow() {
   const preferences = useCourseStore((state) => state.preferences);
   const updatePreferences = useCourseStore((state) => state.updatePreferences);
   const setGeneratedCourse = useCourseStore((state) => state.setGeneratedCourse);
+  const setLastRequest = useCourseStore((state) => state.setLastRequest);
   const resetPreferences = useCourseStore((state) => state.resetPreferences);
 
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +226,8 @@ export function CourseCreateFlow() {
 
     try {
       setIsSubmitting(true);
-      const course = await generateCourse(toCreateCourseRequest(finalValidation.data));
+      const request = toCreateCourseRequest(finalValidation.data);
+      const course = await generateCourse(request);
 
       if (course.days.every((day) => day.items.length === 0)) {
         setGeneratedCourse(null);
@@ -234,6 +236,7 @@ export function CourseCreateFlow() {
       }
 
       setGeneratedCourse(course);
+      setLastRequest(request);
       resetPreferences();
       router.push("/course/result");
     } catch (caughtError) {
