@@ -73,6 +73,28 @@ export async function renderRecordCard(record: RecordDto): Promise<Blob> {
     y += 68;
   }
 
+  // 남는 자리에 방문한 곳을 적는다. 긴 후기와 겹치지 않도록 들어갈 줄 수만큼만 그린다.
+  const listTop = Math.max(y + 60, 700);
+  const maxPlaces = Math.min(4, Math.floor((1080 - listTop) / 68) - 1);
+  const placeNames = record.stamps.map((stamp) => stamp.title);
+  if (placeNames.length && maxPlaces > 0) {
+    context.fillStyle = "#ff1f4c";
+    context.font = font(700, 34);
+    context.fillText("다녀온 곳", 144, listTop);
+    placeNames.slice(0, maxPlaces).forEach((name, index) => {
+      const lineY = listTop + 68 * (index + 1);
+      context.fillStyle = "#ff1f4c";
+      context.beginPath();
+      context.arc(154, lineY - 13, 9, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#111111";
+      context.font = font(600, 40);
+      const rest = placeNames.length - maxPlaces;
+      const suffix = index === maxPlaces - 1 && rest > 0 ? ` 외 ${rest}곳` : "";
+      context.fillText(`${wrapText(context, name, 700 - context.measureText(suffix).width, 1)[0]}${suffix}`, 184, lineY);
+    });
+  }
+
   const stats = [
     record.spotCount !== null ? `장소 ${record.spotCount}곳` : null,
     record.stamps.length ? `스탬프 ${record.stamps.length}개` : null,

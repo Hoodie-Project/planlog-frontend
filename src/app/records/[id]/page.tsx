@@ -63,14 +63,20 @@ export default function RecordDetailPage() {
     try {
       const file = await createFile(record);
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: record.title });
+        try {
+          await navigator.share({ files: [file], title: record.title });
+        } catch (reason) {
+          // 사용자가 공유 창을 닫은 경우는 오류가 아니다. 그 밖에는 이미지로라도 남긴다.
+          if (reason instanceof DOMException && reason.name === "AbortError") return;
+          saveFile(file);
+          setMessage("공유 창을 열지 못해 이미지로 저장했어요.");
+        }
       } else {
         saveFile(file);
         setMessage("이 브라우저는 바로 공유를 지원하지 않아 이미지로 저장했어요.");
       }
-    } catch (reason) {
-      // 사용자가 공유 창을 닫은 경우는 오류가 아니다.
-      if (!(reason instanceof DOMException && reason.name === "AbortError")) setMessage("공유하지 못했어요. 다시 시도해 주세요.");
+    } catch {
+      setMessage("이미지를 만들지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsRendering(false);
     }
@@ -86,7 +92,7 @@ export default function RecordDetailPage() {
   return (
     <MainShell>
       <div className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] lg:px-0">
-        <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]"><Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" /><span className="font-semibold text-[#111111]">여행 기록</span></nav>
+        <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]"><Link className="tap-target text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" /><span className="font-semibold text-[#111111]">여행 기록</span></nav>
         {error ? <p className="mt-8 text-[14px] text-[#f30031]">{error}</p> : null}
         {!error && !record ? <p className="mt-8 text-[14px] text-[#767676]">{accessToken ? "불러오는 중이에요." : "로그인하면 여행 기록을 볼 수 있어요."}</p> : null}
         {record ? (

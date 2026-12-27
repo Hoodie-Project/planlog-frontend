@@ -5,14 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { listFestivals, type FestivalDto } from "@/api/platform";
 import { FavoriteButton } from "@/components/bookmark/FavoriteButton";
 import { getTodayString } from "@/lib/date";
-
-const zoneLabels: Record<string, string> = {
-  SEA: "바다",
-  SNOW: "설원·산악",
-  VALLEY: "자연",
-  RETRO: "전통문화",
-  PHOTO: "절경·포토",
-};
+import { zoneOptions } from "@/lib/zones";
 
 function formatEventDate(value?: string | null) {
   if (!value) return "일정 정보 준비 중";
@@ -110,8 +103,8 @@ export function FestivalCarousel() {
 
   return <div className="relative">
     <div className="flex justify-end gap-2 pb-3">
-      <button aria-label="이전 축제 보기" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e5e5ec] bg-white text-[#505050] shadow-sm transition hover:border-[#f30031] hover:text-[#f30031]" onClick={() => moveCarousel("previous")} type="button"><ChevronLeft className="h-5 w-5" /></button>
-      <button aria-label="다음 축제 보기" className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e5e5ec] bg-white text-[#505050] shadow-sm transition hover:border-[#f30031] hover:text-[#f30031]" onClick={() => moveCarousel("next")} type="button"><ChevronRight className="h-5 w-5" /></button>
+      <button aria-label="이전 축제 보기" className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e5e5ec] bg-white text-[#505050] shadow-sm transition hover:border-[#f30031] hover:text-[#f30031]" onClick={() => moveCarousel("previous")} type="button"><ChevronLeft className="h-5 w-5" /></button>
+      <button aria-label="다음 축제 보기" className="tap-target inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e5e5ec] bg-white text-[#505050] shadow-sm transition hover:border-[#f30031] hover:text-[#f30031]" onClick={() => moveCarousel("next")} type="button"><ChevronRight className="h-5 w-5" /></button>
     </div>
     <div className="-mx-2 -my-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-2 pb-5 pt-2 [scrollbar-width:none]" ref={carouselRef}>
       {festivals.map((festival) => (
@@ -119,7 +112,7 @@ export function FestivalCarousel() {
           <FestivalImage festival={festival} />
           <FavoriteButton className="absolute left-[92px] top-6 md:left-[172px] bg-white/90" dDayDate={getDdayDate(festival)} image={festival.image} targetId={festival.contentId} targetType="FESTIVAL" title={festival.title} />
           <div className="min-w-0">
-            <div className="flex flex-wrap gap-1"><span className="inline-flex h-6 items-center rounded-full bg-slate-100 px-3 text-[12px] font-semibold text-slate-600">{festival.zone ? zoneLabels[festival.zone] ?? "축제" : "축제"}</span>{festival.isThisWeekend ? <span className="inline-flex h-6 items-center rounded-full bg-[#ffeaee] px-3 text-[12px] font-semibold text-[#f30031]">이번 주말</span> : null}</div>
+            <div className="flex flex-wrap gap-1"><span className="inline-flex h-6 items-center rounded-full bg-slate-100 px-3 text-[12px] font-semibold text-slate-600">{zoneOptions.find((option) => option.zone === festival.zone)?.label ?? "축제"}</span>{festival.isThisWeekend ? <span className="inline-flex h-6 items-center rounded-full bg-[#ffeaee] px-3 text-[12px] font-semibold text-[#f30031]">이번 주말</span> : null}</div>
             <h3 className="mt-2 line-clamp-2 text-[16px] font-semibold text-slate-900">{festival.title}</h3>
             <div className="mt-1 flex items-center gap-2 text-[14px] text-slate-700"><span>{locationLabel(festival.address)}</span><span className="h-2.5 w-px rounded-full bg-slate-400" /><span>{formatPeriod(festival)}</span></div>
           </div>

@@ -75,7 +75,7 @@ function SavedCourseMobileView({ courses, upcoming, loading, error, onUpcomingCo
 
       <div className="px-[34px] pt-[13px]">
         <div className="flex items-center gap-1 text-[14px] leading-[1.4] tracking-[-0.35px]">
-          <Link className="text-[#767676]" href="/records">나의 기록</Link>
+          <Link className="tap-target text-[#767676]" href="/records">나의 기록</Link>
           <ChevronRight className="h-4 w-4 text-[#767676]" strokeWidth={2} />
           <span className="font-semibold text-[#111111]">저장한 코스</span>
         </div>
@@ -109,7 +109,7 @@ function SavedCourseMobileView({ courses, upcoming, loading, error, onUpcomingCo
             {(Object.keys(statusMeta) as SavedCourseStatus[]).map((status) => (
               <button
                 key={status}
-                className={`h-8 rounded-full border px-3 text-[14px] font-medium leading-[1.4] tracking-[-0.35px] ${selectedStatus === status ? "border-[#ff1f4c] text-[#ff1f4c]" : "border-[#e1e2ea] text-[#8a8a8a]"}`}
+                className={`tap-target h-8 rounded-full border px-3 text-[14px] font-medium leading-[1.4] tracking-[-0.35px] ${selectedStatus === status ? "border-[#ff1f4c] text-[#ff1f4c]" : "border-[#e1e2ea] text-[#8a8a8a]"}`}
                 onClick={() => setSelectedStatus(status)}
                 type="button"
               >
@@ -246,7 +246,7 @@ export default function SavedCoursePage() {
       <div className="mx-auto hidden max-w-[1240px] justify-center px-4 py-[60px] md:flex lg:px-0">
         <div className="w-full max-w-[432px]">
           <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] leading-[1.4] tracking-[-0.35px]">
-            <Link className="text-[#767676] transition-colors hover:text-[#111111]" href="/records">나의 기록</Link>
+            <Link className="tap-target text-[#767676] transition-colors hover:text-[#111111]" href="/records">나의 기록</Link>
             <ChevronRight className="h-4 w-4 text-[#767676]" strokeWidth={2} />
             <span className="font-semibold text-[#111111]">저장한 코스</span>
           </nav>
@@ -306,7 +306,7 @@ export default function SavedCoursePage() {
                     {(Object.keys(statusMeta) as SavedCourseStatus[]).map((status) => (
                       <button
                         key={status}
-                        className={`h-8 rounded-full border px-3 text-[14px] font-medium leading-[1.4] tracking-[-0.35px] ${selectedDesktopStatus === status ? "border-[#ff1f4c] text-[#ff1f4c]" : "border-[#e1e2ea] text-[#8a8a8a]"}`}
+                        className={`tap-target h-8 rounded-full border px-3 text-[14px] font-medium leading-[1.4] tracking-[-0.35px] ${selectedDesktopStatus === status ? "border-[#ff1f4c] text-[#ff1f4c]" : "border-[#e1e2ea] text-[#8a8a8a]"}`}
                         onClick={() => setSelectedDesktopStatus(status)}
                         type="button"
                       >

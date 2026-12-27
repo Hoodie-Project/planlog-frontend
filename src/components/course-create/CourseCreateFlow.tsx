@@ -24,7 +24,7 @@ import wavesIcon from "@/asset/svgs/waves.svg";
 import courseCheckIcon from "@/asset/svgs/course-check.svg";
 import { generateCourse } from "@/api/courses/generate";
 import { MainShell } from "@/components/layout/MainShell";
-import { parseCourseCreateStep, toCreateCourseRequest } from "@/lib/course-create";
+import { isOriginReachable, parseCourseCreateStep, toCreateCourseRequest } from "@/lib/course-create";
 import { originOptions, transportOptions } from "@/lib/mock-data";
 import { coursePreferenceSchema, courseStep1Schema, courseStep2Schema, courseStep3Schema, courseStep4Schema, getMinimumArrivalTimeForToday, isArrivalDateTodayOrLater, isArrivalTimeInFutureForToday } from "@/lib/schemas";
 import { useCourseStore } from "@/store/course-store";
@@ -91,6 +91,7 @@ const step2Options = [
     icon: step2CompanionIcons.calm,
   },
 ] as const;
+const defaultArrivalTime = "10:00";
 const step4TransportIcons = {
   rail: subwayVariantIcon.src,
   bus: busIcon.src,
@@ -144,6 +145,7 @@ export function CourseCreateFlow() {
     () => (selectedTransport ? originOptions[selectedTransport] : []),
     [selectedTransport]
   );
+  const sortedOrigins = [...originList].sort((a, b) => Number(isOriginReachable(preferences.mood ?? "", b)) - Number(isOriginReachable(preferences.mood ?? "", a)));
   const isCarMode = preferences.transportMode === "자동차로 이동";
   const step4SelectLabel = preferences.transportMode === "역에서 시작" ? "역 선택" : preferences.transportMode === "터미널에서 시작" ? "터미널 선택" : "도시 선택";
 
@@ -167,7 +169,8 @@ export function CourseCreateFlow() {
   };
 
   const currentStepValidation = validateCurrentStep();
-  const canProceed = currentStepValidation.success && !isSubmitting;
+  const originReachable = isOriginReachable(preferences.mood ?? "", preferences.originLabel ?? "");
+  const canProceed = currentStepValidation.success && !isSubmitting && (step !== 4 || originReachable);
   const arrivalDateValue = preferences.arrivalDate ? dayjs(preferences.arrivalDate) : null;
   const arrivalTimeValue = preferences.arrivalTime ? dayjs(`2026-01-01T${preferences.arrivalTime}`) : null;
   const selectedMeridiem = arrivalTimeValue ? (arrivalTimeValue.hour() >= 12 ? "오후" : "오전") : null;
@@ -176,7 +179,9 @@ export function CourseCreateFlow() {
 
   const handleArrivalDateChange = (value: Dayjs | null) => {
     const arrivalDate = value?.isValid() && isArrivalDateTodayOrLater(value.format("YYYY-MM-DD")) ? value.format("YYYY-MM-DD") : "";
-    const arrivalTime = arrivalDate && preferences.arrivalTime && !isArrivalTimeInFutureForToday(arrivalDate, preferences.arrivalTime) ? "" : preferences.arrivalTime;
+    // 시간을 아직 고르지 않았으면 오전 10시로 채워 한 단계를 줄인다. 원하면 바꿀 수 있다.
+    const candidateTime = preferences.arrivalTime || defaultArrivalTime;
+    const arrivalTime = arrivalDate && !isArrivalTimeInFutureForToday(arrivalDate, candidateTime) ? "" : arrivalDate ? candidateTime : preferences.arrivalTime;
     updatePreferences({ arrivalDate, arrivalTime });
   };
 
@@ -244,7 +249,7 @@ export function CourseCreateFlow() {
       <div className="mx-auto max-w-[1240px] px-8 pb-[112px] pt-6 sm:px-4 sm:py-[60px] lg:px-0">
         <div className="mx-auto flex w-full max-w-[432px] flex-col gap-10 sm:gap-16">
           <div className="relative flex h-7 items-center justify-between px-1 sm:hidden">
-            <button aria-label="이전 화면" className="inline-flex h-8 w-8 items-center justify-start text-[#111]" onClick={() => (step > 1 ? goStep(step - 1) : router.back())} type="button">
+            <button aria-label="이전 화면" className="tap-target inline-flex h-8 w-8 items-center justify-start text-[#111]" onClick={() => (step > 1 ? goStep(step - 1) : router.back())} type="button">
               <ChevronLeft className="h-6 w-6" strokeWidth={1.7} />
             </button>
             <h1 className="absolute left-1/2 -translate-x-1/2 text-[16px] font-bold tracking-[-0.4px] text-[#111]">코스 만들기</h1>
@@ -569,18 +574,21 @@ export function CourseCreateFlow() {
                 {selectedTransport ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-[16px] font-bold leading-[1.4] tracking-[-0.4px] text-[#111]">{step4SelectLabel}</p>
+                    {originList.some((origin) => !isOriginReachable(preferences.mood ?? "", origin)) ? <p className="-mt-1 text-[12px] leading-[1.4] tracking-[-0.3px] text-[#767676]">{preferences.mood} 지역까지 두 시간 넘게 걸리는 곳은 고를 수 없어요.</p> : null}
 
                     {isCarMode ? (
                       <div className="grid grid-cols-3 overflow-hidden rounded-2xl border border-[#e5e5ec] bg-white shadow-[0px_1px_4px_-1px_rgba(17,17,17,0.08)] sm:grid-cols-4">
                         {originList.map((origin) => {
-                          const active = preferences.originLabel === origin;
+                          const reachable = isOriginReachable(preferences.mood ?? "", origin);
+                          const active = reachable && preferences.originLabel === origin;
 
                           return (
                             <button
                               key={origin}
                               className={`flex h-[52px] items-center justify-center border-b border-r border-[#e5e5ec] px-5 text-[16px] tracking-[-0.4px] ${
-                                active ? "bg-[#ffeaee] font-semibold text-[#f30031]" : "text-[#505050]"
+                                active ? "bg-[#ffeaee] font-semibold text-[#f30031]" : reachable ? "text-[#505050]" : "bg-[#f7f7fa] text-[#a9a9a9]"
                               }`}
+                              disabled={!reachable}
                               onClick={() => handleOriginSelect(origin)}
                               type="button"
                             >
@@ -618,14 +626,16 @@ export function CourseCreateFlow() {
 
                         {step4DropdownOpen ? (
                           <div className="relative z-50 mt-3 max-h-[300px] w-full touch-pan-y overflow-y-auto overscroll-contain rounded-2xl border border-[#ff1f4c] bg-white shadow-[0px_2px_3px_rgba(17,17,17,0.08)] sm:absolute sm:left-0 sm:top-[72px] sm:mt-0 sm:max-h-[360px]">
-                            {originList.map((origin, index) => (
+                            {sortedOrigins.map((origin, index) => (
                               <button
                                 key={origin}
-                                className={`flex h-[60px] w-full items-center bg-white px-[18px] text-left text-[16px] tracking-[-0.4px] text-[#111] hover:bg-[#f6f6f6] ${index !== 0 ? "border-t border-[#e5e5ec]" : ""}`}
+                                className={`flex h-[60px] w-full items-center bg-white px-[18px] text-left text-[16px] tracking-[-0.4px] text-[#111] hover:bg-[#f6f6f6] disabled:bg-[#f7f7fa] disabled:text-[#a9a9a9] ${index !== 0 ? "border-t border-[#e5e5ec]" : ""}`}
+                                disabled={!isOriginReachable(preferences.mood ?? "", origin)}
                                 onClick={() => handleOriginSelect(origin)}
                                 type="button"
                               >
                                 {origin}
+                                {isOriginReachable(preferences.mood ?? "", origin) ? null : <span className="ml-auto text-[12px]">2시간 이상 걸려요</span>}
                               </button>
                             ))}
                           </div>

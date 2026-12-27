@@ -82,7 +82,7 @@ export function MainShell({
     <div className="flex min-h-screen flex-col bg-white">
       <header className={`sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur ${mobileHeaderHidden ? "hidden md:block" : ""}`}>
         <div className="mx-auto flex h-20 max-w-[1240px] items-center justify-between px-4 lg:px-0">
-          <Link className="text-2xl font-extrabold tracking-tight text-[#f30031]" href="/">
+          <Link className="tap-target text-2xl font-extrabold tracking-tight text-[#f30031]" href="/">
             PLANLOG
           </Link>
           <nav className="hidden items-center gap-10 text-[17px] md:flex">
@@ -118,7 +118,7 @@ export function MainShell({
               {accessToken ? "로그아웃" : "로그인"}
             </button>
           </nav>
-          {!accessToken ? <button className="inline-flex h-8 items-center justify-center rounded-full border border-[#f30031] px-3 text-[13px] text-slate-900 md:hidden" onClick={() => router.push("/login")} type="button">로그인</button> : <button className="inline-flex h-8 items-center justify-center rounded-full border border-[#f30031] px-3 text-[13px] text-slate-900 md:hidden" onClick={signOut} type="button">로그아웃</button>}
+          {!accessToken ? <button className="tap-target inline-flex h-8 items-center justify-center rounded-full border border-[#f30031] px-3 text-[13px] text-slate-900 md:hidden" onClick={() => router.push("/login")} type="button">로그인</button> : <button className="tap-target inline-flex h-8 items-center justify-center rounded-full border border-[#f30031] px-3 text-[13px] text-slate-900 md:hidden" onClick={signOut} type="button">로그아웃</button>}
         </div>
       </header>
       <main className="flex-1">{children}</main>

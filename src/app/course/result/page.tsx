@@ -163,7 +163,9 @@ export default function CourseResultPage() {
   const hasStay = Boolean(generatedCourse?.days.some((day) => day.items.some((item) => item.type === "STAY")));
   const courseTitle = generatedCourse ? `${generatedCourse.zoneLabel} 추천 코스` : "추천 코스";
   const { label: congestionLabel, className: congestionColor } = getCongestionMeta(generatedCourse?.congestion?.level);
-  const transportLabel = generatedCourse?.transport === "WALK" ? "도보" : generatedCourse?.transport === "KTX" ? "KTX" : "자동차";
+  // 뚜벅이도 출발지에서 첫 장소까지 3km가 넘으면 대중교통으로 계산된다.
+  const startsByBus = generatedCourse?.transport === "WALK" && (generatedCourse.days[0]?.items[0]?.distanceFromPrev ?? 0) > 3000;
+  const transportLabel = startsByBus ? "버스·도보" : generatedCourse?.transport === "WALK" ? "도보" : generatedCourse?.transport === "KTX" ? "KTX" : "자동차";
 
   useEffect(() => {
     if (!accessToken || !activeSavedCourseId) return;
@@ -399,7 +401,7 @@ export default function CourseResultPage() {
                 <p>총 이동시간: {formatMinutes(generatedCourse.totalTravelMinutes)}</p>
               </div>
             </div>
-            <div className="flex shrink-0 gap-3"><button aria-label={savedCourse ? "코스 저장 완료" : "코스 저장"} disabled={saveStatus === "saving" || Boolean(savedCourse)} onClick={handleSaveCourse} type="button"><Bookmark className={`h-8 w-8 text-[#ff1f4c] ${savedCourse ? "fill-[#ff1f4c]" : ""}`} /></button><button aria-label="다시 추천받기" onClick={() => setRefreshOpen(true)} type="button"><RefreshCw className="h-8 w-8" /></button></div>
+            <div className="flex shrink-0 gap-4"><button aria-label={savedCourse ? "코스 저장 완료" : "코스 저장"} className="tap-target" disabled={saveStatus === "saving" || Boolean(savedCourse)} onClick={handleSaveCourse} type="button"><Bookmark className={`h-8 w-8 text-[#ff1f4c] ${savedCourse ? "fill-[#ff1f4c]" : ""}`} /></button><button aria-label="다시 추천받기" className="tap-target" onClick={() => setRefreshOpen(true)} type="button"><RefreshCw className="h-8 w-8" /></button></div>
           </div>
           <div className="mt-6 space-y-6 border-t border-[#e5e5ec] pt-5">
             {places.map((item, index) => {
@@ -428,9 +430,9 @@ export default function CourseResultPage() {
       mobileSummary={<div>
         <div className="flex items-start justify-between gap-4">
           <h2 className="text-[22px] font-bold tracking-[-0.55px] text-[#111111]">{courseTitle}</h2>
-          <div className="flex shrink-0 gap-3">
-            <button aria-label={savedCourse ? "코스 저장 완료" : "코스 저장"} disabled={saveStatus === "saving" || Boolean(savedCourse)} onClick={handleSaveCourse} type="button"><Bookmark className={`h-7 w-7 text-[#ff1f4c] ${savedCourse ? "fill-[#ff1f4c]" : ""}`} /></button>
-            <button aria-label="다시 추천받기" onClick={() => setRefreshOpen(true)} type="button"><RefreshCw className="h-7 w-7" /></button>
+          <div className="flex shrink-0 gap-4">
+            <button aria-label={savedCourse ? "코스 저장 완료" : "코스 저장"} className="tap-target" disabled={saveStatus === "saving" || Boolean(savedCourse)} onClick={handleSaveCourse} type="button"><Bookmark className={`h-7 w-7 text-[#ff1f4c] ${savedCourse ? "fill-[#ff1f4c]" : ""}`} /></button>
+            <button aria-label="다시 추천받기" className="tap-target" onClick={() => setRefreshOpen(true)} type="button"><RefreshCw className="h-7 w-7" /></button>
           </div>
         </div>
         <div className="mt-4 space-y-2 text-[16px] leading-[1.45] text-[#111111]">

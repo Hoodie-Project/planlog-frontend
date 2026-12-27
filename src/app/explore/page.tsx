@@ -163,7 +163,7 @@ function CampingPanel({ zone }: { zone: CourseZone }) {
 }
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button aria-pressed={active} className={`h-9 shrink-0 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${active ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] bg-white text-[#505050]"}`} onClick={onClick} type="button">{children}</button>;
+  return <button aria-pressed={active} className={`tap-target h-9 shrink-0 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${active ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] bg-white text-[#505050]"}`} onClick={onClick} type="button">{children}</button>;
 }
 
 function Tag({ children }: { children: React.ReactNode }) {

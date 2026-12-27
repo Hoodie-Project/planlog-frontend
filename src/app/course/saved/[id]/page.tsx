@@ -84,7 +84,7 @@ export default function SavedCourseDetailPage() {
     <MainShell>
       <div className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] md:pb-[30px] lg:px-0">
         <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]">
-          <Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
+          <Link className="tap-target text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
           <Link className="text-[#767676]" href="/course/saved">저장한 코스</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
           <span className="font-semibold text-[#111111]">저장한 코스 상세</span>
         </nav>

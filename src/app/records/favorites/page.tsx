@@ -33,14 +33,14 @@ export default function FavoritesPage() {
     <MainShell>
       <div className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] md:pb-[60px] lg:px-0">
         <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]">
-          <Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
+          <Link className="tap-target text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
           <span className="font-semibold text-[#111111]">즐겨찾기</span>
         </nav>
         <h1 className="mt-6 text-[24px] font-bold tracking-[-0.6px] text-[#111111]">즐겨찾기</h1>
         <p className="mt-1 text-[14px] tracking-[-0.35px] text-[#505050]">하트를 누른 축제와 장소를 모아 보고, 축제는 D-Day로 알려드려요.</p>
 
         <div className="mt-5 flex gap-2">
-          {filters.map((item) => <button key={item.label} aria-pressed={filter === item.type} className={`h-9 rounded-full border px-4 text-[14px] tracking-[-0.35px] ${filter === item.type ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => setFilter(item.type)} type="button">{item.label}</button>)}
+          {filters.map((item) => <button key={item.label} aria-pressed={filter === item.type} className={`tap-target h-9 rounded-full border px-4 text-[14px] tracking-[-0.35px] ${filter === item.type ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => setFilter(item.type)} type="button">{item.label}</button>)}
         </div>
 
         {failed ? (

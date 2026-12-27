@@ -62,6 +62,23 @@ const originCoordinateMap: Record<string, { mapX: string; mapY: string }> = {
   양양: { mapX: "128.6190050", mapY: "38.0754940" },
 };
 
+/**
+ * 선택한 감성존까지 두 시간 넘게 걸려 코스를 만들 수 없는 출발지.
+ * 백엔드의 출발지 거리 검사(START_ZONE_MAX_MINUTES) 결과를 옮긴 것으로, 고르기 전에 알려주는 용도다.
+ */
+const unreachableOrigins: Record<CourseZone, string[]> = {
+  SEA: ["만종역", "원주역", "춘천시외버스터미널", "원주종합버스터미널"],
+  SNOW: [],
+  VALLEY: ["강릉역", "정동진역", "묵호역", "동해역", "진부역", "강릉시외버스터미널", "동해종합버스터미널", "삼척시외버스터미널", "태백시외버스터미널", "강릉", "동해", "묵호", "삼척", "정선", "태백"],
+  RETRO: [],
+  PHOTO: ["속초시외버스터미널", "춘천시외버스터미널", "원주종합버스터미널", "춘천"],
+};
+
+export function isOriginReachable(mood: string, origin: string) {
+  const zone = moodToZoneMap[mood as CoursePreferenceInput["mood"]];
+  return !zone || !unreachableOrigins[zone].includes(origin);
+}
+
 export function parseCourseCreateStep(value: string | null) {
   const parsed = Number(value);
 

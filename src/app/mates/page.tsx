@@ -66,7 +66,7 @@ export default function MatesPage() {
     <MainShell>
       <div className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] md:pb-[60px] lg:px-0">
         <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]">
-          <Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
+          <Link className="tap-target text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
           <span className="font-semibold text-[#111111]">여행 메이트</span>
         </nav>
         <h1 className="mt-6 text-[24px] font-bold tracking-[-0.6px] text-[#111111]">여행 메이트</h1>
@@ -95,7 +95,7 @@ export default function MatesPage() {
           <h2 className="text-[18px] font-bold tracking-[-0.45px] text-[#111111]">다른 일정으로 신청하기</h2>
           <div className="mt-3 rounded-2xl border border-[#f1f1f5] p-5 shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]">
             <div className="flex flex-wrap gap-2">
-              {zoneOptions.map((option) => <button key={option.zone} aria-pressed={zone === option.zone} className={`h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${zone === option.zone ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => setZone(option.zone)} type="button">{option.label}</button>)}
+              {zoneOptions.map((option) => <button key={option.zone} aria-pressed={zone === option.zone} className={`tap-target h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${zone === option.zone ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => setZone(option.zone)} type="button">{option.label}</button>)}
             </div>
             <label className="mt-4 block text-[14px] font-semibold tracking-[-0.35px] text-[#111111]">여행 날짜<input className="mt-2 block h-12 w-full rounded-2xl border border-[#e5e5ec] bg-white px-4 text-[16px] font-normal" min={getTodayString()} onChange={(event) => setDate(event.target.value)} type="date" value={date} /></label>
             <button className="mt-4 h-12 w-full rounded-2xl bg-[#ff1f4c] text-[15px] font-semibold text-white disabled:bg-[#d4d4d4]" disabled={!formReady || pending} onClick={() => join(zone, date)} type="button">{date && isJoined(zone, date) ? "이미 신청한 일정이에요" : "메이트 찾기 신청"}</button>

@@ -94,7 +94,7 @@ function StayDetailPanel({ detail, detailError, hasStay, isLoading, stay, onClos
       <div className="flex items-center justify-between px-6 py-5"><ChevronLeft className="h-6 w-6" strokeWidth={1.8} /><button aria-label="숙소 상세 닫기" onClick={onClose} type="button"><X className="h-6 w-6" strokeWidth={1.8} /></button></div>
       <div className="px-6 pb-8">
         <h2 className="text-[24px] font-bold tracking-[-0.6px] text-[#111111]">{accommodation.title}</h2>
-        <div className="mt-4 flex gap-2"><button className="h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : "코스에 추가하기"}</button>{reservationUrl ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={reservationUrl} rel="noreferrer" target="_blank">예약 페이지</a> : image ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={image} rel="noreferrer" target="_blank">이미지 보기</a> : null}</div>
+        <div className="mt-4 flex gap-2"><button className="tap-target h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : "코스에 추가하기"}</button>{reservationUrl ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={reservationUrl} rel="noreferrer" target="_blank">예약 페이지</a> : image ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={image} rel="noreferrer" target="_blank">이미지 보기</a> : null}</div>
         {isLoading ? <p className="mt-5 text-[13px] text-[#777]">숙소 상세 정보를 불러오는 중이에요.</p> : null}
         {detailError ? <p className="mt-5 text-[13px] text-[#f30031]">{detailError}</p> : null}
         <div className="mt-6 space-y-2 text-[14px] leading-[1.5] tracking-[-0.35px] text-[#505050]">
@@ -124,7 +124,7 @@ function MobileStayDetailPanel({ detail, detailError, hasStay, isLoading, stay, 
     </div>
     <h2 className="mt-5 text-[24px] font-bold tracking-[-0.6px] text-[#111111]">{accommodation.title}</h2>
     <div className="mt-4 flex flex-wrap gap-2">
-      <button className="h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : "코스에 추가하기"}</button>
+      <button className="tap-target h-9 rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" onClick={onSelect} type="button">{hasStay ? "숙소 변경하기" : "코스에 추가하기"}</button>
       {reservationUrl ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={reservationUrl} rel="noreferrer" target="_blank">예약 페이지</a> : image ? <a className="inline-flex h-9 items-center rounded-full border border-[#ff1f4c] px-4 text-[14px] font-semibold text-[#111111]" href={image} rel="noreferrer" target="_blank">이미지 보기</a> : null}
     </div>
     {isLoading ? <p className="mt-5 text-[13px] text-[#777]">숙소 상세 정보를 불러오는 중이에요.</p> : null}
@@ -314,8 +314,8 @@ export default function CourseStayPage() {
         <p className="mt-1 text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111111]">{generatedCourse ? `${generatedCourse.zoneLabel} 코스에서 가까운 숙소예요.` : "코스와 가까운 숙소를 확인해 보세요!"}</p>
       </div>
       <div className="-mt-2 flex flex-wrap gap-1.5">
-        {stayFilters.map((filter) => <button key={filter.label} aria-pressed={stayType === filter.type} className={`h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${stayType === filter.type ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => { setSelectedStayId(null); setStayType(filter.type); }} type="button">{filter.label}</button>)}
-        <button aria-pressed={petOnly} className={`h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${petOnly ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => { setSelectedStayId(null); setPetOnly((value) => !value); }} type="button">반려동물 동반</button>
+        {stayFilters.map((filter) => <button key={filter.label} aria-pressed={stayType === filter.type} className={`tap-target h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${stayType === filter.type ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => { setSelectedStayId(null); setStayType(filter.type); }} type="button">{filter.label}</button>)}
+        <button aria-pressed={petOnly} className={`tap-target h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${petOnly ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => { setSelectedStayId(null); setPetOnly((value) => !value); }} type="button">반려동물 동반</button>
       </div>
       {isLoading ? <p className="py-10 text-center text-[14px] text-[#777]">추천 숙소를 불러오는 중이에요.</p> : null}
       {!isLoading && error ? <p className="py-10 text-center text-[14px] text-[#f30031]">{error}</p> : null}
