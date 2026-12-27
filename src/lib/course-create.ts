@@ -109,8 +109,15 @@ export function toCreateCourseRequest(preferences: CoursePreferenceInput): Creat
 
 /** 보고 있는 코스와 같은 조건. 저장한 코스를 연 경우처럼 생성 조건이 남아 있지 않으면 코스 정보로 만든다 */
 export function toRegenerateRequest(course: CourseDto, lastRequest: CreateCourseRequest | null): CreateCourseRequest {
-  if (lastRequest && lastRequest.zone === course.zone && lastRequest.transport === course.transport && lastRequest.style === course.style) return lastRequest;
   const travelDate = course.congestion?.date;
+  // 박수·날짜까지 같아야 이 코스를 만든 조건이다. 다르면 먼저 만들었던 다른 코스의 조건이다.
+  const isSameCourse = lastRequest
+    && lastRequest.zone === course.zone
+    && lastRequest.transport === course.transport
+    && lastRequest.style === course.style
+    && (lastRequest.nights ?? 0) === course.nights
+    && (!lastRequest.travelDate || !travelDate || lastRequest.travelDate === travelDate);
+  if (lastRequest && isSameCourse) return lastRequest;
   return {
     zone: course.zone,
     transport: course.transport,
