@@ -6,7 +6,7 @@ export type RecentActivityDto = { type: "SAVED_COURSE" | "STAMP" | "RECORD"; tit
 export type NotificationSettingsDto = { ddayAlert: boolean; festivalAlert: boolean; courseReminder: boolean };
 export type RecordDto = { id: string; title: string; travelDate: string; location: string; zone: CourseZone; note: string; mood: string | null; image: string | null; tags: string[]; createdAt: string; savedCourseId: string | null; spotCount: number | null; totalDistance: number | null; nights: number | null; stamps: Array<{ id: string; zone: CourseZone; contentId: string; title: string; image: string | null; visitedAt: string }> };
 export type RecordTraitsDto = { totalRecords: number; traits: Array<{ zone: CourseZone; label: string; count: number; percent: number }>; travelType: { zone: CourseZone; percent: number; title: string; description: string } | null };
-export type PlaceDto = { contentId: string; title: string; address?: string; image?: string | null; mapX?: string; mapY?: string; zone?: CourseZone; dist?: number; overview?: string };
+export type PlaceDto = { contentId: string; title: string; address?: string; image?: string | null; mapX?: string; mapY?: string; zone?: CourseZone; dist?: string | number; overview?: string; petAllowed?: boolean };
 export type FestivalDto = PlaceDto & { eventStartDate?: string | null; eventEndDate?: string | null; isThisWeekend?: boolean };
 export type WeekdayCongestionDto = { weekdayCode: string; weekday: string; index: number; level: CongestionLevel; avgVisitors: number };
 export type CongestionDto = { weekdays: WeekdayCongestionDto[]; leastBusy: WeekdayCongestionDto | null; busiest: WeekdayCongestionDto | null };
@@ -71,6 +71,8 @@ export const listRelatedSpots = (query: Record<string, string | number | boolean
 export const listPetSpots = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<PlaceDto[]>("/api/pet-spots", { query });
 export const getPetSpotInfo = (contentId: string) => apiFetch<PetInfoDto | null>(`/api/pet-spots/${encodeURIComponent(contentId)}/info`);
 export const listSpots = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<PlaceDto[]>("/api/spots", { query });
+/** 코스의 한 장소를 대신할 주변 후보(가까운 순) */
+export const listReplacements = (query: { mapX: string; mapY: string; zone: CourseZone; type: "SPOT" | "MEAL"; style?: string; radius?: number; excludeContentIds?: string }) => apiFetch<PlaceDto[]>("/api/spots/replacements", { query });
 export const getSpot = (contentId: string) => apiFetch<PlaceDto>(`/api/spots/${encodeURIComponent(contentId)}`);
 export const getSpotImages = (contentId: string) => apiFetch<string[]>(`/api/spots/${encodeURIComponent(contentId)}/images`);
 export const listMatches = (accessToken: string) => apiFetch<MateGroupDto[]>("/api/matches", auth(accessToken));

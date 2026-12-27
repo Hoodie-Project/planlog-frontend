@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, BadgeCheck, Bookmark, ChevronDown, ChevronLeft, Home, MessageCircleMore, Plus, RefreshCw, X } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Bookmark, ChevronDown, ChevronLeft, Home, MessageCircleMore, Plus, RefreshCw, Repeat2, X } from "lucide-react";
 import { FavoriteButton } from "@/components/bookmark/FavoriteButton";
+import { SwapPlaceModal, type SwapTarget } from "@/components/course-result/SwapPlaceModal";
 import { CourseMapLayout } from "@/components/course-result/CourseMapLayout";
 import { MainShell } from "@/components/layout/MainShell";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/api/client";
 import { generateCourse } from "@/api/courses/generate";
-import { completeSavedCourse, createSavedCourse, getSavedCourse, startSavedCourse } from "@/api/saved-courses";
+import { completeSavedCourse, createSavedCourse, getSavedCourse, replaceSavedCourseItem, startSavedCourse } from "@/api/saved-courses";
 import { createStamp, getStampEligibility, listStamps, type StampEligibilityDto } from "@/api/stamps";
 import { createRecord, getSpot, getSpotImages, type PlaceDto } from "@/api/platform";
 import { StampReviewModal } from "@/components/review/StampReviewModal";
@@ -26,6 +27,8 @@ import { formatMetersToKm, formatMinutes, toRegenerateRequest } from "@/lib/cour
 type CourseMapPlace = {
   id: number;
   day: number;
+  order: number;
+  type: import("@/types/course").CourseItemType;
   date?: string;
   name: string;
   time: string;
@@ -88,6 +91,9 @@ export default function CourseResultPage() {
   const [refreshOpen, setRefreshOpen] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const lastRequest = useCourseStore((state) => state.lastRequest);
+  const [swapTarget, setSwapTarget] = useState<(SwapTarget & { day: number; order: number }) | null>(null);
+  const [swappingId, setSwappingId] = useState<string | null>(null);
+  const [swapError, setSwapError] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [stampEligibility, setStampEligibility] = useState<StampEligibilityDto | null>(null);
   const [location, setLocation] = useState<{ mapX: string; mapY: string } | null>(null);
@@ -128,6 +134,8 @@ export default function CourseResultPage() {
     return items.map(({ day, item }, index) => ({
       id: index + 1,
       day: day.day,
+      order: item.order,
+      type: item.type,
       date: getCourseDayDate(day.day, day.date, generatedCourse?.congestion?.date ?? savedCourse?.travelDate ?? undefined),
       contentId: item.contentId,
       zone: item.zone ?? generatedCourse?.zone ?? "SEA",
@@ -289,6 +297,59 @@ export default function CourseResultPage() {
     }
   };
 
+  // 완료한 코스와 이미 스탬프를 받은 장소는 여행 기록이므로 바꾸지 않는다. 숙소는 추천 숙소에서 바꾼다.
+  const canSwapPlace = Boolean(selectedPlace)
+    && selectedPlace?.type !== "STAY"
+    && selectedPlace?.lat !== undefined
+    && selectedPlace.lng !== undefined
+    && savedCourse?.status !== "COMPLETED"
+    && !stampedContentIds.has(selectedPlace.contentId);
+
+  const openSwap = () => {
+    if (!accessToken) return openLoginModal("protected-route");
+    if (!selectedPlace || selectedPlace.type === "STAY" || !canSwapPlace) return;
+    setSwapError(null);
+    setSwapTarget({
+      contentId: selectedPlace.contentId,
+      name: selectedPlace.name,
+      type: selectedPlace.type,
+      day: selectedPlace.day,
+      order: selectedPlace.order,
+      mapX: String(selectedPlace.lng),
+      mapY: String(selectedPlace.lat),
+    });
+  };
+
+  const handleSwapPlace = async (place: PlaceDto) => {
+    if (!accessToken || !swapTarget || !generatedCourse || swappingId || !place.mapX || !place.mapY) return;
+    setSwappingId(place.contentId);
+    setSwapError(null);
+    try {
+      const course = await ensureSavedCourse();
+      const updated = await replaceSavedCourseItem(accessToken, course.id, {
+        day: swapTarget.day,
+        order: swapTarget.order,
+        contentId: place.contentId,
+        title: place.title,
+        mapX: place.mapX,
+        mapY: place.mapY,
+        address: place.address ?? undefined,
+        image: place.image ?? undefined,
+        zone: generatedCourse.zone,
+      });
+      setSavedCourse(updated);
+      setGeneratedCourse(updated.payload);
+      setActiveSavedCourseId(updated.id);
+      setSaveStatus("saved");
+      setSwapTarget(null);
+      setNotice(`${swapTarget.name} 대신 ${place.title}, 이동 시간도 다시 계산했어요.`);
+    } catch (error) {
+      setSwapError(error instanceof Error ? error.message : "장소를 바꾸지 못했어요.");
+    } finally {
+      setSwappingId(null);
+    }
+  };
+
   const handleMainAction = () => {
     if (savedCourse?.status === "COMPLETED") router.push("/records");
     else if (savedCourse?.status === "IN_PROGRESS") setReviewOpen(true);
@@ -410,7 +471,7 @@ export default function CourseResultPage() {
       mobilePanelExpandWhenRendered={Boolean(selectedPlace)}
       path={mapData.path}
       onMarkerClick={setSelectedPlaceId}
-      mapOverlay={selectedPlace ? <PlaceOverlay eligibility={stampEligibility} onReceiveStamp={handleReceiveStamp} onRequestLocation={requestLocation} place={selectedPlace} stampPending={stampPending} onClose={() => setSelectedPlaceId(null)} /> : null}
+      mapOverlay={selectedPlace ? <PlaceOverlay onSwap={canSwapPlace ? openSwap : undefined} eligibility={stampEligibility} onReceiveStamp={handleReceiveStamp} onRequestLocation={requestLocation} place={selectedPlace} stampPending={stampPending} onClose={() => setSelectedPlaceId(null)} /> : null}
       mobilePanel={selectedPlace ? (
         <MobilePlacePanel
           detail={selectedSpotDetail}
@@ -419,6 +480,7 @@ export default function CourseResultPage() {
           onClose={() => setSelectedPlaceId(null)}
           onReceiveStamp={handleReceiveStamp}
           onRequestLocation={requestLocation}
+          onSwap={canSwapPlace ? openSwap : undefined}
           place={selectedPlace}
           stampPending={stampPending}
         />
@@ -521,6 +583,7 @@ export default function CourseResultPage() {
       }
     />
       {refreshOpen ? <ConfirmModal confirmLabel={regenerating ? "만드는 중..." : "다시 추천받기"} description={savedCourse ? "같은 조건으로 새로운 코스를 만들어요.\n지금 코스는 저장한 코스에 남아 있어요." : "같은 조건으로 새로운 코스를 만들면\n지금 보고 있는 코스는 사라져요!\n마음에 드는 코스라면 먼저 저장해 주세요."} onClose={() => setRefreshOpen(false)} onConfirm={handleRegenerate} pending={regenerating} secondary={{ label: "조건을 바꿔서 만들기", onClick: () => { setGeneratedCourse(null); setRefreshOpen(false); window.location.assign("/course/create?step=1"); } }} title="다른 코스를 추천받을까요?" /> : null}
+      {swapTarget && generatedCourse ? <SwapPlaceModal course={generatedCourse} error={swapError} onClose={() => setSwapTarget(null)} onSelect={handleSwapPlace} pendingId={swappingId} target={swapTarget} willSave={!savedCourse} /> : null}
       {reviewOpen ? <StampReviewModal mode="write" onClose={() => setReviewOpen(false)} onSave={handleCompleteCourse} saving={completing} /> : null}
       {leaveOpen ? <ConfirmModal confirmLabel="나가기" description={"저장하지 않은 코스는 다시 볼 수 없어요.\n마음에 드는 코스라면 먼저 저장해 주세요."} onClose={cancelLeave} onConfirm={() => window.history.back()} title="코스 화면에서 나갈까요?" /> : null}
       {notice ? <p className="fixed inset-x-4 bottom-[104px] z-[70] mx-auto max-w-[400px] rounded-2xl bg-[#111111] px-5 py-3 text-center text-[14px] leading-[1.5] tracking-[-0.35px] text-white shadow-lg md:bottom-8" role="alert">{notice}</p> : null}
@@ -574,7 +637,11 @@ function StampControl({ eligibility, onReceiveStamp, onRequestLocation, pending 
   return <div className="mt-4 rounded-xl border border-[#e5e5ec] p-3"><p className="text-[14px] font-bold text-[#111]">포토 스탬프</p>{reason ? <p className="mt-1 text-[12px] text-[#666]">{reason}</p> : null}<button className={`mt-3 h-9 w-full rounded-lg text-[13px] font-bold text-white ${enabled || state === "NO_LOCATION" ? state === "REVIEWER" ? "bg-[#b649f2]" : "bg-[#ff1f4c]" : "bg-[#a9a9a9]"}`} disabled={disabled} onClick={state === "NO_LOCATION" ? onRequestLocation : onReceiveStamp} type="button">{label}</button></div>;
 }
 
-function PlaceOverlay({ place, onClose, eligibility, onReceiveStamp, onRequestLocation, stampPending }: { place: CourseMapPlace; onClose: () => void; eligibility: StampEligibilityDto | null; onReceiveStamp: () => void; onRequestLocation: () => void; stampPending: boolean }) {
+function SwapButton({ onClick, type }: { onClick: () => void; type: CourseMapPlace["type"] }) {
+  return <button className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#ff1f4c] text-[15px] font-semibold tracking-[-0.35px] text-[#ff1f4c]" onClick={onClick} type="button"><Repeat2 aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />{type === "MEAL" ? "이 식당 바꾸기" : "이 장소 바꾸기"}</button>;
+}
+
+function PlaceOverlay({ place, onClose, onSwap, eligibility, onReceiveStamp, onRequestLocation, stampPending }: { place: CourseMapPlace; onClose: () => void; onSwap?: () => void; eligibility: StampEligibilityDto | null; onReceiveStamp: () => void; onRequestLocation: () => void; stampPending: boolean }) {
   return (
     <>
       <div className="absolute left-4 top-4 z-20 hidden md:block">
@@ -586,6 +653,7 @@ function PlaceOverlay({ place, onClose, eligibility, onReceiveStamp, onRequestLo
               <div className="mt-3"><div className="flex items-start justify-between gap-2"><h3 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">{place.name}</h3><FavoriteButton className="-mr-2 -mt-1" image={place.image} targetId={place.contentId} targetType="SPOT" title={place.name} /></div><div className="mt-1 flex flex-wrap items-center gap-2 text-[16px] tracking-[-0.4px] text-[#111111]">{place.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></div>
               <div className="mt-3 space-y-1 text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111111]"><p>{place.address}</p><div className="flex flex-wrap items-center gap-1"><span className="font-bold">{place.status}</span><span>{place.hours}</span><ChevronDown className="h-3 w-3" strokeWidth={2} /></div><div className="flex items-center gap-1"><span className="font-bold">혼잡도</span><span className={`font-bold ${place.congestionTone}`}>{place.congestion}</span></div></div>
               <StampControl eligibility={eligibility} onReceiveStamp={onReceiveStamp} onRequestLocation={onRequestLocation} pending={stampPending} />
+              {onSwap ? <SwapButton onClick={onSwap} type={place.type} /> : null}
               <PlaceInsights contentId={place.contentId} title={place.name} visitDate={place.date} zone={place.courseZone} />
             </div>
           </div>
@@ -596,7 +664,7 @@ function PlaceOverlay({ place, onClose, eligibility, onReceiveStamp, onRequestLo
   );
 }
 
-function MobilePlacePanel({ place, detail, images, onClose, eligibility, onReceiveStamp, onRequestLocation, stampPending }: { place: CourseMapPlace; detail: PlaceDto | null; images: string[]; onClose: () => void; eligibility: StampEligibilityDto | null; onReceiveStamp: () => void; onRequestLocation: () => void; stampPending: boolean }) {
+function MobilePlacePanel({ place, detail, images, onClose, onSwap, eligibility, onReceiveStamp, onRequestLocation, stampPending }: { place: CourseMapPlace; detail: PlaceDto | null; images: string[]; onClose: () => void; onSwap?: () => void; eligibility: StampEligibilityDto | null; onReceiveStamp: () => void; onRequestLocation: () => void; stampPending: boolean }) {
   const image = images[0] ?? detail?.image ?? place.image;
   const address = detail?.address ?? place.address;
   const overview = detail?.overview?.trim();
@@ -614,6 +682,7 @@ function MobilePlacePanel({ place, detail, images, onClose, eligibility, onRecei
         <p><span className="font-bold">혼잡도</span> <span className={`font-bold ${place.congestionTone}`}>{place.congestion}</span></p>
       </div>
       <StampControl eligibility={eligibility} onReceiveStamp={onReceiveStamp} onRequestLocation={onRequestLocation} pending={stampPending} />
+      {onSwap ? <SwapButton onClick={onSwap} type={place.type} /> : null}
       <PlaceInsights contentId={place.contentId} title={place.name} visitDate={place.date} zone={place.courseZone} />
       <div className="mt-4 rounded-xl border border-[#e5e5ec] px-4 py-3">
         <p className="text-[15px] font-bold text-[#111111]">이 장소를 추천하는 이유</p>
