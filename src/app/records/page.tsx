@@ -108,7 +108,7 @@ export default function RecordsPage() {
                 {summaryCards.map((item) => (
                   <Link
                     key={item.label}
-                    className="relative h-[118px] w-[146px] rounded-2xl border border-[#f1f1f5] bg-white px-[19px] py-[16px] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)] transition-transform hover:-translate-y-[1px] md:h-[100px] lg:h-[120px] lg:py-[19px]"
+                    className="relative h-[118px] w-full min-w-0 rounded-2xl border border-[#f1f1f5] bg-white px-[19px] py-[16px] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)] transition-transform hover:-translate-y-[1px] md:h-[100px] lg:h-[120px] lg:w-[146px] lg:py-[19px]"
                     href={item.href}
                   >
                     <ChevronRight className="absolute right-[13px] top-[19px] h-5 w-5 text-[#505050]" strokeWidth={1.8} />

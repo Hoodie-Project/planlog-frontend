@@ -39,11 +39,12 @@ const defaultPreferences: CoursePreferenceDraft = {
   originLabel: "",
 };
 
-const initialSavedCourses: SavedCourse[] = [
-  { id: "waiting-retro-wonju", title: "레트로 원주 코스", date: "2026.09.04", spotCount: 6, status: "WAITING", zone: "RETRO" },
-  { id: "active-valley-chuncheon", title: "자연 춘천 코스", date: "2026.10.20", spotCount: 4, status: "IN_PROGRESS", zone: "VALLEY" },
-  { id: "completed-snow-pyeongchang", title: "설원 평창 코스", date: "2026.11.29", spotCount: 5, status: "COMPLETED", zone: "SNOW", review: "설경과 동선이 잘 어우러진 여행이었어요." },
-];
+/**
+ * 저장 코스의 실제 출처는 백엔드(`GET /saved-courses`)다.
+ * 과거에는 데모용 목업 3건이 초기값이었는데, 저장 코스가 0건인 사용자에게
+ * 이 목업이 실제 데이터처럼 노출되고 탭하면 404 막다른 화면으로 빠져서 제거했다.
+ */
+const initialSavedCourses: SavedCourse[] = [];
 
 export const useCourseStore = create<CourseStore>()(
   persist(
@@ -105,6 +106,14 @@ export const useCourseStore = create<CourseStore>()(
     {
       name: "planlog-course-create",
       storage: createJSONStorage(() => sessionStorage),
+      // v2: 목업 저장 코스 제거. 이전 세션에 남아 있는 목업도 버린다.
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = persisted as Partial<CourseStore> | undefined;
+        if (!state) return state;
+        if (version < 2) return { ...state, savedCourses: [] };
+        return state;
+      },
       partialize: (state) => ({
         preferences: state.preferences,
         generatedCourse: state.generatedCourse,

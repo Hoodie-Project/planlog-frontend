@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import coffeeStampIcon from "@/asset/svgs/completed-stamp-coffee.svg";
@@ -28,21 +28,6 @@ const themeStyle: Record<StampTheme, { background: string; text: string; icon: s
 };
 
 type StampItem = { id: string; theme: StampTheme; place: string; date: string; emotion: string; review: string };
-
-const previewStamps: StampItem[] = [
-  { id: "sea-1", theme: "바다", place: "정동진해변", date: "2026.09.04", emotion: "평온함", review: "혼자여도 충분한 하루" },
-  { id: "sea-2", theme: "바다", place: "주문진해수욕장", date: "2026.08.18", emotion: "즐거운", review: "파도 소리가 좋았어요" },
-  { id: "sea-3", theme: "바다", place: "안목해변", date: "2025.07.12", emotion: "기분좋은", review: "커피와 바다가 잘 어울려요" },
-  { id: "mountain-1", theme: "산악", place: "설악산", date: "2026.09.01", emotion: "뿌듯한", review: "정상에서 본 풍경이 잊히지 않아요" },
-  { id: "mountain-2", theme: "산악", place: "치악산", date: "2026.09.01", emotion: "설렘", review: "숲길을 따라 걷는 시간이 좋았어요" },
-  { id: "mountain-3", theme: "산악", place: "팔봉산", date: "2025.12.04", emotion: "자유로움", review: "천천히 올라가도 충분했어요" },
-  { id: "nature-1", theme: "자연", place: "경포호수", date: "2026.08.10", emotion: "평온함", review: "호수 주변이 고요했어요" },
-  { id: "nature-2", theme: "자연", place: "오대산 전나무숲", date: "2025.09.04", emotion: "감사하는", review: "나무 향이 기분 좋았어요" },
-  { id: "culture-1", theme: "문화", place: "안목해변 커피거리", date: "2026.08.10", emotion: "즐거운", review: "여행의 쉼표 같은 곳" },
-  { id: "culture-2", theme: "문화", place: "강릉 선교장", date: "2023.08.10", emotion: "설렘", review: "고즈넉한 시간이었어요" },
-  { id: "photo-1", theme: "포토", place: "속초 천국의 계단", date: "2026.10.22", emotion: "기분좋은", review: "사진이 정말 잘 나와요" },
-  { id: "photo-2", theme: "포토", place: "강릉 BTS 버스 정류장", date: "2026.10.22", emotion: "설렘", review: "기억에 남는 포토 스팟" },
-];
 
 const themeToZone: Record<StampTheme, StampDto["zone"]> = {
   바다: "SEA",
@@ -94,15 +79,25 @@ export default function CompletedStampsPage() {
       .catch(() => setApiStamps([]));
   }, [accessToken, hydrated, selectedTheme, sortOrder]);
 
-  const stamps = apiStamps ?? previewStamps;
-  const selectedStamp = stamps.find((stamp) => stamp.id === selectedStampId) ?? null;
-  const visibleStamps = useMemo(() => apiStamps !== null ? stamps : stamps.filter((stamp) => stamp.theme === selectedTheme).sort((a, b) => sortOrder === "latest" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)), [apiStamps, selectedTheme, sortOrder, stamps]);
+  // 서버가 zone 필터와 정렬을 이미 적용해서 내려준다.
+  const visibleStamps = apiStamps ?? [];
+  const selectedStamp = visibleStamps.find((stamp) => stamp.id === selectedStampId) ?? null;
+  const needsLogin = hydrated && !accessToken;
+  const loading = hydrated && Boolean(accessToken) && apiStamps === null;
 
   return <MainShell>
-    <main className="mx-auto w-full max-w-[432px] px-4 py-[30px] lg:px-0">
+    <main className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] lg:px-0">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[14px] leading-[1.4] tracking-[-0.35px]"><Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" strokeWidth={1.8} /><span className="font-semibold text-[#111111]">완료한 스탬프</span></nav>
       <div className="mt-5"><h1 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">완료한 스탬프</h1><p className="mt-1 text-[14px] leading-[1.4] tracking-[-0.35px] text-[#505050]">여행에서 모은 나만의 스탬프를 종류 별로 모아 볼 수 있어요.</p></div>
-      <section className="mt-9"><div className="flex items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{themes.map((theme) => <button key={theme} className={`h-6 rounded-full px-2 text-[12px] tracking-[-0.3px] ${theme === selectedTheme ? "border border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#ff1f4c]" : "bg-[#f6f6f6] text-[#111111]"}`} onClick={() => setSelectedTheme(theme)} type="button">{theme}</button>)}</div><div className="relative"><button className="inline-flex h-6 items-center gap-1 rounded-md border border-[#f1f1f5] bg-white px-2 text-[12px] tracking-[-0.3px] text-[#111111] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => setSortOpen((open) => !open)} type="button">{sortOrder === "latest" ? "최신 순" : "오래된 순"}<ChevronDown className="h-[14px] w-[14px]" strokeWidth={1.8} /></button>{sortOpen ? <div className="absolute right-0 top-7 z-10 w-20 overflow-hidden rounded-md border border-[#f1f1f5] bg-white text-[12px] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]"><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("latest"); setSortOpen(false); }} type="button">최신 순</button><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("oldest"); setSortOpen(false); }} type="button">오래된 순</button></div> : null}</div></div>
+      <section className="mt-9"><div className="flex items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{themes.map((theme) => <button key={theme} className={`h-8 rounded-full px-3 text-[12px] tracking-[-0.3px] ${theme === selectedTheme ? "border border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#ff1f4c]" : "bg-[#f6f6f6] text-[#111111]"}`} onClick={() => setSelectedTheme(theme)} type="button">{theme}</button>)}</div><div className="relative"><button className="inline-flex h-8 items-center gap-1 rounded-md border border-[#f1f1f5] bg-white px-2 text-[12px] tracking-[-0.3px] text-[#111111] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => setSortOpen((open) => !open)} type="button">{sortOrder === "latest" ? "최신 순" : "오래된 순"}<ChevronDown className="h-[14px] w-[14px]" strokeWidth={1.8} /></button>{sortOpen ? <div className="absolute right-0 top-9 z-10 w-20 overflow-hidden rounded-md border border-[#f1f1f5] bg-white text-[12px] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]"><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("latest"); setSortOpen(false); }} type="button">최신 순</button><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("oldest"); setSortOpen(false); }} type="button">오래된 순</button></div> : null}</div></div>
+        {loading ? <p className="py-12 text-center text-[14px] leading-[1.4] tracking-[-0.35px] text-[#767676]">불러오는 중...</p> : null}
+        {needsLogin ? <div className="mt-6 rounded-2xl border border-[#f1f1f5] px-6 py-10 text-center"><p className="text-[14px] leading-[1.5] tracking-[-0.35px] text-[#767676]">로그인하면 모은 스탬프를 확인할 수 있어요.</p></div> : null}
+        {!loading && !needsLogin && visibleStamps.length === 0 ? (
+          <div className="mt-6 rounded-2xl border border-[#f1f1f5] px-6 py-10 text-center">
+            <p className="text-[14px] leading-[1.5] tracking-[-0.35px] text-[#767676]">아직 {selectedTheme} 스탬프가 없어요.<br />여행지에서 포토 스탬프를 찍어보세요.</p>
+            <Link className="mt-3 inline-flex h-9 items-center rounded-full bg-[#ff1f4c] px-4 text-[14px] font-semibold leading-[1.4] tracking-[-0.35px] text-white" href="/course/create?step=1">코스 만들기</Link>
+          </div>
+        ) : null}
         <div className="mt-5 grid grid-cols-3 gap-[6px]">{visibleStamps.map((stamp) => { const style = themeStyle[stamp.theme]; return <button key={stamp.id} className="overflow-hidden rounded-lg bg-white text-left shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => setSelectedStampId(stamp.id)} type="button"><div className="flex h-[84px] items-center justify-center" style={{ backgroundColor: style.background }}><img alt="" aria-hidden="true" className="h-[72px] w-[72px] object-contain" src={style.icon} /></div><div className="px-[11px] py-[10px] text-center"><p className="truncate text-[14px] font-semibold leading-[1.4] tracking-[-0.35px] text-[#111111]">{stamp.place}</p><p className="mt-[2px] text-[12px] leading-[1.4] tracking-[-0.3px] text-[#111111]">{stamp.date}</p><span className="mt-[2px] inline-flex h-6 items-center rounded-full bg-[#f6f6f6] px-2 text-[12px] font-semibold tracking-[-0.3px]" style={{ color: style.text }}>완료</span></div></button>; })}</div>
       </section>
     </main>
