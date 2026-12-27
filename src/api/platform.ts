@@ -13,7 +13,7 @@ export type CourseReviewSummaryDto = {
   topMoods: Array<{ mood: string; count: number }>;
   reviews: Array<{ contentId: string; title: string; visitedAt: string; note: string; mood: string }>;
 };
-export type AccommodationDto = PlaceDto & { contentTypeId: string; sigunguCode?: string; tel?: string; stayType?: "HEALING" | "VALUE" | "SOCIAL" | string | null };
+export type AccommodationDto = PlaceDto & { contentTypeId: string; sigunguCode?: string; tel?: string; stayType?: "HEALING" | "VALUE" | "SOCIAL" | "CAMPING" | string | null };
 export type AccommodationDetailDto = AccommodationDto & {
   overview?: string | null;
   checkinTime?: string | null;

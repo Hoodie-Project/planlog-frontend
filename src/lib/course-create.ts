@@ -22,14 +22,29 @@ const transportModeToTransportMap: Record<CoursePreferenceInput["transportMode"]
   "자동차로 이동": "CAR",
 };
 
+/**
+ * 출발지 좌표 — 백엔드 `GET /stations`(src/common/stations.constants.ts)와 동일한 값.
+ * 키는 `originOptions`(lib/mock-data.ts)의 드롭다운 라벨과 글자 단위로 정확히 일치해야 한다.
+ * 불일치하면 `toCreateCourseRequest`에서 좌표가 undefined 가 되어 startMapX/Y 가 전송되지 않는다.
+ */
 const originCoordinateMap: Record<string, { mapX: string; mapY: string }> = {
-  강릉역: { mapX: "128.8989", mapY: "37.7642" },
-  정동진역: { mapX: "129.0334", mapY: "37.6899" },
-  묵호역: { mapX: "129.1166", mapY: "37.5495" },
-  동해역: { mapX: "129.1143", mapY: "37.4976" },
-  원주역: { mapX: "127.9506", mapY: "37.3401" },
-  강릉시외버스터미널: { mapX: "128.9015", mapY: "37.7519" },
-  속초시외버스터미널: { mapX: "128.5918", mapY: "38.2046" },
+  // 기차역
+  강릉역: { mapX: "128.8990861", mapY: "37.7637611" },
+  정동진역: { mapX: "129.0333167", mapY: "37.6913583" },
+  묵호역: { mapX: "129.108231", mapY: "37.546056" },
+  동해역: { mapX: "129.1227611", mapY: "37.4979778" },
+  평창역: { mapX: "128.43000", mapY: "37.56222" },
+  진부역: { mapX: "128.57472", mapY: "37.64250" },
+  만종역: { mapX: "127.89639", mapY: "37.35639" },
+  원주역: { mapX: "127.92167", mapY: "37.31611" },
+  // 버스터미널
+  강릉시외버스터미널: { mapX: "128.8727967", mapY: "37.7608166" },
+  속초시외버스터미널: { mapX: "128.5911960", mapY: "38.2112685" },
+  춘천시외버스터미널: { mapX: "127.7186036", mapY: "37.8631676" },
+  원주종합버스터미널: { mapX: "127.9308306", mapY: "37.3446533" },
+  동해종합버스터미널: { mapX: "129.1008707", mapY: "37.5362230" },
+  삼척시외버스터미널: { mapX: "129.1695957", mapY: "37.4416886" },
+  태백시외버스터미널: { mapX: "128.9873939", mapY: "37.1788841" },
 };
 
 export function parseCourseCreateStep(value: string | null) {

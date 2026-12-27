@@ -12,8 +12,9 @@ import { useCourseStore } from "@/store/course-store";
 const defaultCenter = { lat: 37.7642, lng: 128.8989 };
 
 function stayTypeLabel(stayType: AccommodationDto["stayType"]) {
-  if (stayType === "HEALING") return "힐링";
-  if (stayType === "SOCIAL") return "함께하는 여행";
+  if (stayType === "HEALING") return "감성힐링";
+  if (stayType === "SOCIAL") return "교류형";
+  if (stayType === "CAMPING") return "캠핑";
   return "가성비";
 }
 

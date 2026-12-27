@@ -234,6 +234,8 @@ export default function SavedCoursePage() {
   }
 
   const latest = courses?.[0] ?? null;
+  // "다가오는 여행"은 저장 순서가 아니라 travelDate 기준이어야 한다(모바일 뷰와 동일한 기준).
+  const upcoming = upcomingCourses[0] ?? latest;
   const rest = courses?.slice(1) ?? [];
   const filteredRest = rest.filter((course) => savedCourseStatus(course.status) === selectedDesktopStatus);
 
@@ -262,31 +264,31 @@ export default function SavedCoursePage() {
             </div>
           ) : (
             <>
-              {latest ? (
+              {upcoming ? (
                 <section className="mt-[34px]">
                   <p className="text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111111]">다가오는 여행</p>
 
-                  <Card className="mt-4 cursor-pointer rounded-2xl border-[#FF1F4C] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => { setActiveSavedCourseId(latest.id); router.push("/course/result"); }} role="link" tabIndex={0}>
+                  <Card className="mt-4 cursor-pointer rounded-2xl border-[#FF1F4C] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => { setActiveSavedCourseId(upcoming.id); router.push("/course/result"); }} role="link" tabIndex={0}>
                     <CardContent className="flex items-center gap-3 p-5">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-[6px]">
-                           <span className="inline-flex h-8 items-center rounded-full bg-[#ff1f4c] px-3 text-[14px] font-medium text-white">D-{getDaysUntil(latest.createdAt)}</span>
-                          <span className="text-[14px] leading-[1.4] tracking-[-0.35px] text-[#111111]">{formatDate(latest.createdAt)}</span>
+                           <span className="inline-flex h-8 items-center rounded-full bg-[#ff1f4c] px-3 text-[14px] font-medium text-white">D-{getDaysUntil(upcoming.travelDate ?? upcoming.createdAt)}</span>
+                          <span className="text-[14px] leading-[1.4] tracking-[-0.35px] text-[#111111]">{formatDate(upcoming.travelDate ?? upcoming.createdAt)}</span>
                         </div>
 
-                        <p className="mt-2 pl-[2px] text-[18px] font-semibold leading-[1.4] tracking-[-0.45px] text-[#111111]">{latest.title}</p>
+                        <p className="mt-2 pl-[2px] text-[18px] font-semibold leading-[1.4] tracking-[-0.45px] text-[#111111]">{upcoming.title}</p>
 
                         <div className="mt-1 flex items-center gap-[6px] pl-[2px] text-[14px] leading-[1.4] tracking-[-0.35px] text-[#111111]">
-                          <span>장소 {spotCountOf(latest)}곳</span>
+                          <span>장소 {spotCountOf(upcoming)}곳</span>
                           <span className="h-[10px] w-px rounded-[9px] bg-[#999999]" />
-                          <span>{latest.nights === 0 ? "당일치기" : `${latest.nights}박${latest.nights + 1}일`}</span>
+                          <span>{upcoming.nights === 0 ? "당일치기" : `${upcoming.nights}박${upcoming.nights + 1}일`}</span>
                         </div>
                       </div>
 
                       <button
                         className="text-[12px] text-[#999999] underline disabled:opacity-50"
-                        disabled={removingId === latest.id}
-                        onClick={(event) => { event.stopPropagation(); handleRemove(latest.id); }}
+                        disabled={removingId === upcoming.id}
+                        onClick={(event) => { event.stopPropagation(); handleRemove(upcoming.id); }}
                         type="button"
                       >
                         삭제
