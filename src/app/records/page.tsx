@@ -95,7 +95,7 @@ export default function RecordsPage() {
         <h1 className="text-[20px] font-semibold leading-[1.4] tracking-[-0.5px] text-[#111111]">나의 기록</h1>
       </header>
 
-      <main className="mx-auto max-w-[1240px] px-[34px] pb-[112px] pt-[26px] md:px-4 md:py-[60px] lg:px-0">
+      <div className="mx-auto max-w-[1240px] px-[34px] pb-[112px] pt-[26px] md:px-4 md:py-[60px] lg:px-0">
         <section className="mx-auto max-w-[820px]">
           <Card className="h-auto rounded-2xl border-[#f1f1f5] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)] lg:h-40">
             <CardContent className="grid gap-5 p-6 md:p-[19px] lg:grid-cols-[1fr_302px] lg:items-center">
@@ -202,11 +202,13 @@ export default function RecordsPage() {
         ) : null}
 
         <nav aria-label="정책 및 계정 관리" className="mx-auto mt-12 flex max-w-[820px] items-center justify-center gap-3 text-[13px] leading-[1.4] tracking-[-0.3px] text-[#999999] md:mt-10">
+          <Link className="transition-colors hover:text-[#505050]" href="/my">마이페이지</Link>
+          <span aria-hidden="true">|</span>
           <Link className="transition-colors hover:text-[#505050]" href="/privacy">개인정보처리방침</Link>
           <span aria-hidden="true">|</span>
           <Link className="transition-colors hover:text-[#505050]" href="/withdraw">회원탈퇴</Link>
         </nav>
-      </main>
+      </div>
     </MainShell>
   );
 }

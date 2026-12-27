@@ -184,7 +184,9 @@ export function NaverMap({ center, path = [], markers, className, onMarkerClick,
       if (fitBounds && markers.length > 1) {
         const bounds = new (maps as any).LatLngBounds();
         markers.forEach((marker) => bounds.extend(new (maps as any).LatLng(marker.lat, marker.lng)));
-        map.fitBounds(bounds);
+        // 모바일은 위쪽 탭과 아래쪽 일정 패널이 지도를 가리므로 그만큼 여백을 두고 맞춘다.
+        const compact = map.getSize().width < 768;
+        map.fitBounds(bounds, compact ? { top: 110, right: 36, bottom: 370, left: 36 } : { top: 64, right: 64, bottom: 64, left: 64 });
         return;
       }
 

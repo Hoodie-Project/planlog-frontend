@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { BadgeCheck, ChevronRight } from "lucide-react";
 import coffeeIcon from "@/asset/svgs/coffee.svg";
 import completedStampIcon from "@/asset/svgs/completed-stamp.svg";
@@ -16,6 +16,7 @@ import { MainShell } from "@/components/layout/MainShell";
 import { StampReviewModal } from "@/components/review/StampReviewModal";
 import { getStampReview } from "@/lib/stamp-review";
 import { useAuthStore } from "@/store/auth-store";
+import { useCourseStore } from "@/store/course-store";
 import type { CourseZone, SavedCourseDto } from "@/types/course";
 
 const stampStyle: Record<CourseZone, { background: string; color: string; icon: string }> = {
@@ -39,6 +40,9 @@ export default function SavedCourseDetailPage() {
   const [stamps, setStamps] = useState<StampDto[]>([]);
   const [records, setRecords] = useState<RecordDto[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const setGeneratedCourse = useCourseStore((state) => state.setGeneratedCourse);
+  const setActiveSavedCourseId = useCourseStore((state) => state.setActiveSavedCourseId);
   const [selectedStampId, setSelectedStampId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,9 +73,16 @@ export default function SavedCourseDetailPage() {
   const selectedStamp = completedStamps.find((stamp) => stamp.id === selectedStampId) ?? null;
   const selectedStampReview = selectedStamp ? getStampReview(selectedStamp, records) : null;
 
+  const openCourse = () => {
+    if (!course) return;
+    setGeneratedCourse(course.payload);
+    setActiveSavedCourseId(course.id);
+    router.push("/course/result");
+  };
+
   return (
     <MainShell>
-      <main className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] md:pb-[30px] lg:px-0">
+      <div className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] md:pb-[30px] lg:px-0">
         <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]">
           <Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
           <Link className="text-[#767676]" href="/course/saved">저장한 코스</Link><ChevronRight className="h-4 w-4 text-[#767676]" />
@@ -105,6 +116,7 @@ export default function SavedCourseDetailPage() {
                   return <li key={`${item.contentId}-${item.order}`} className="flex items-center gap-2"><BadgeCheck className={`h-4 w-4 shrink-0 ${visited ? "fill-[#ff1f4c] text-white" : "fill-[#a9a9a9] text-white"}`} strokeWidth={2.6} />{item.title}</li>;
                 })}
               </ul>
+              <button className="mt-5 h-12 w-full rounded-2xl bg-[#ff1f4c] text-[15px] font-semibold tracking-[-0.35px] text-white" onClick={openCourse} type="button">{course.status === "IN_PROGRESS" ? "여행 이어가기" : course.status === "COMPLETED" ? "지도에서 다시 보기" : "지도에서 보고 시작하기"}</button>
             </article>
           </section>
 
@@ -121,7 +133,7 @@ export default function SavedCourseDetailPage() {
             </div> : <p className="mt-3 rounded-2xl border border-[#f1f1f5] px-5 py-8 text-center text-[14px] text-[#767676]">이 코스에서 완료한 스탬프가 없어요.</p>}
           </section>
         </> : null}
-      </main>
+      </div>
       {selectedStamp && selectedStampReview ? <StampReviewModal emotion={selectedStampReview.emotion} mode="read" onClose={() => setSelectedStampId(null)} review={selectedStampReview.review} /> : null}
     </MainShell>
   );

@@ -97,7 +97,7 @@ export default function CompletedStampsPage() {
   const loading = hydrated && Boolean(accessToken) && apiStamps === null && !loadError;
 
   return <MainShell>
-    <main className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] lg:px-0">
+    <div className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] lg:px-0">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[14px] leading-[1.4] tracking-[-0.35px]"><Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" strokeWidth={1.8} /><span className="font-semibold text-[#111111]">완료한 스탬프</span></nav>
       <div className="mt-5"><h1 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">완료한 스탬프</h1><p className="mt-1 text-[14px] leading-[1.4] tracking-[-0.35px] text-[#505050]">여행에서 모은 나만의 스탬프를 종류 별로 모아 볼 수 있어요.</p></div>
       <section className="mt-9"><div className="flex items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{themes.map((theme) => <button key={theme} className={`h-8 rounded-full px-3 text-[12px] tracking-[-0.3px] ${theme === selectedTheme ? "border border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#ff1f4c]" : "bg-[#f6f6f6] text-[#111111]"}`} onClick={() => setSelectedTheme(theme)} type="button">{theme}</button>)}</div><div className="relative"><button className="inline-flex h-8 items-center gap-1 rounded-md border border-[#f1f1f5] bg-white px-2 text-[12px] tracking-[-0.3px] text-[#111111] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => setSortOpen((open) => !open)} type="button">{sortOrder === "latest" ? "최신 순" : "오래된 순"}<ChevronDown className="h-[14px] w-[14px]" strokeWidth={1.8} /></button>{sortOpen ? <div className="absolute right-0 top-9 z-10 w-20 overflow-hidden rounded-md border border-[#f1f1f5] bg-white text-[12px] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]"><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("latest"); setSortOpen(false); }} type="button">최신 순</button><button className="block w-full px-2 py-1.5 text-left hover:bg-[#f6f6f6]" onClick={() => { setSortOrder("oldest"); setSortOpen(false); }} type="button">오래된 순</button></div> : null}</div></div>
@@ -112,7 +112,7 @@ export default function CompletedStampsPage() {
         ) : null}
         <div className="mt-5 grid grid-cols-3 gap-[6px]">{visibleStamps.map((stamp) => { const style = themeStyle[stamp.theme]; return <button key={stamp.id} className="overflow-hidden rounded-lg bg-white text-left shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]" onClick={() => setSelectedStampId(stamp.id)} type="button"><div className="flex h-[84px] items-center justify-center" style={{ backgroundColor: style.background }}><img alt="" aria-hidden="true" className="h-[72px] w-[72px] object-contain" src={style.icon} /></div><div className="px-[11px] py-[10px] text-center"><p className="truncate text-[14px] font-semibold leading-[1.4] tracking-[-0.35px] text-[#111111]">{stamp.place}</p><p className="mt-[2px] text-[12px] leading-[1.4] tracking-[-0.3px] text-[#111111]">{stamp.date}</p><span className="mt-[2px] inline-flex h-6 items-center rounded-full bg-[#f6f6f6] px-2 text-[12px] font-semibold tracking-[-0.3px]" style={{ color: style.text }}>완료</span></div></button>; })}</div>
       </section>
-    </main>
+    </div>
     {selectedStamp ? <StampReviewModal emotion={selectedStamp.emotion} mode="read" onClose={() => setSelectedStampId(null)} review={selectedStamp.review} /> : null}
   </MainShell>;
 }

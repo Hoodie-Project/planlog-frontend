@@ -85,7 +85,7 @@ export default function RecordDetailPage() {
 
   return (
     <MainShell>
-      <main className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] lg:px-0">
+      <div className="mx-auto w-full max-w-[432px] px-4 pb-[112px] pt-[30px] lg:px-0">
         <nav aria-label="현재 위치" className="flex items-center gap-1 text-[14px] tracking-[-0.35px]"><Link className="text-[#767676]" href="/records">나의 기록</Link><ChevronRight className="h-4 w-4 text-[#767676]" /><span className="font-semibold text-[#111111]">여행 기록</span></nav>
         {error ? <p className="mt-8 text-[14px] text-[#f30031]">{error}</p> : null}
         {!error && !record ? <p className="mt-8 text-[14px] text-[#767676]">{accessToken ? "불러오는 중이에요." : "로그인하면 여행 기록을 볼 수 있어요."}</p> : null}
@@ -118,7 +118,7 @@ export default function RecordDetailPage() {
             {record.savedCourseId ? <Link className="mt-8 flex h-12 items-center justify-center rounded-2xl border border-[#e5e5ec] text-[15px] font-semibold text-[#111111]" href={`/course/saved/${encodeURIComponent(record.savedCourseId)}`}>이 여행의 코스 보기</Link> : null}
           </>
         ) : null}
-      </main>
+      </div>
     </MainShell>
   );
 }

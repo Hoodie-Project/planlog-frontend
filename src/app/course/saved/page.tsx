@@ -73,7 +73,7 @@ function SavedCourseMobileView({ courses, upcoming, loading, error, onUpcomingCo
         <h1 className="text-[28px] font-bold leading-[1.4] tracking-[-0.7px] text-[#111111]">저장한 코스</h1>
       </header>
 
-      <main className="px-[34px] pt-[13px]">
+      <div className="px-[34px] pt-[13px]">
         <div className="flex items-center gap-1 text-[14px] leading-[1.4] tracking-[-0.35px]">
           <Link className="text-[#767676]" href="/records">나의 기록</Link>
           <ChevronRight className="h-4 w-4 text-[#767676]" strokeWidth={2} />
@@ -137,7 +137,7 @@ function SavedCourseMobileView({ courses, upcoming, loading, error, onUpcomingCo
             }) : <p className="py-8 text-center text-[16px] text-[#767676]">{statusMeta[selectedStatus].label}인 코스가 없어요.</p>}
           </div>
         </section>
-      </main>
+      </div>
 
     </div>
   );

@@ -50,7 +50,7 @@ export default function ExplorePage() {
 
   return (
     <MainShell mobileFooterHidden mobileHeaderHidden>
-      <main className="mx-auto w-full max-w-[820px] px-6 pb-[120px] pt-8 md:px-4 md:py-[60px] lg:px-0">
+      <div className="mx-auto w-full max-w-[820px] px-6 pb-[120px] pt-8 md:px-4 md:py-[60px] lg:px-0">
         <h1 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">강원 여행 정보</h1>
         <p className="mt-1 text-[14px] leading-[1.5] tracking-[-0.35px] text-[#505050]">언제 한산한지, 어디를 함께 가면 좋은지 한국관광공사 데이터로 확인해 보세요.</p>
 
@@ -71,7 +71,7 @@ export default function ExplorePage() {
         )}
 
         <Link className="mt-10 flex h-12 w-full items-center justify-center rounded-2xl bg-[#ff1f4c] text-[16px] font-bold tracking-[-0.4px] text-white md:mx-auto md:max-w-[320px]" href="/course/create?step=1">이 정보로 코스 만들기</Link>
-      </main>
+      </div>
     </MainShell>
   );
 }

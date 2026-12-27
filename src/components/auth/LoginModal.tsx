@@ -70,7 +70,7 @@ export function LoginModal() {
               <X aria-hidden="true" className="h-6 w-6 text-[#111111]" strokeWidth={2} />
             </button>
           </div>
-          {loginView === "choice" ? <p className="text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111]">플랜로그과 함께 여행코스를 짜고<br />기록을 저장해 보세요.</p> : <p className="text-[15px] leading-[1.4] tracking-[-0.4px] text-[#505050]">심사자용 게스트 계정 정보를 입력해 주세요.</p>}
+          {loginView === "choice" ? <p className="text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111]">플랜로그와 함께 여행코스를 짜고<br />기록을 저장해 보세요.</p> : <p className="text-[15px] leading-[1.4] tracking-[-0.4px] text-[#505050]">심사자용 게스트 계정 정보를 입력해 주세요.</p>}
         </div>
 
         {loginView === "guest" ? <GuestLoginForm onSuccess={handleClose} /> : <><button

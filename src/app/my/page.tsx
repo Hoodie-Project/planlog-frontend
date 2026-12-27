@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MainShell } from "@/components/layout/MainShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -56,8 +57,8 @@ export default function MyPage() {
               <CardTitle>프로필</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-xl font-semibold">{user?.nickname ?? "게스트"}님</p>
-              <p className="text-slate-600">{user?.provider ?? "GUEST"} 계정으로 로그인 중</p>
+              <p className="text-xl font-semibold">{user?.isGuest ? "심사자" : user?.nickname ?? "여행자"}님</p>
+              <p className="text-slate-600">{user?.provider === "KAKAO" ? "카카오" : "게스트"} 계정으로 로그인 중</p>
               <div className="grid grid-cols-3 gap-3">
                 {statLabels.map((item) => (
                   <div key={item} className="rounded-lg bg-slate-100 p-4 text-sm">
@@ -77,7 +78,7 @@ export default function MyPage() {
                 {([ ["D-Day 알림", "ddayAlert"], ["축제 알림", "festivalAlert"], ["코스 리마인드", "courseReminder"] ] as const).map(([label, key]) => (
                   <button key={key} className="flex w-full items-center justify-between rounded-lg border p-4 text-left" onClick={() => toggleSetting(key)} type="button">
                     <span>{label}</span>
-                    <span className={`text-sm ${settings?.[key] ? "text-cyan-700" : "text-slate-400"}`}>{settings?.[key] ? "ON" : "OFF"}</span>
+                    <span className={`text-sm ${settings?.[key] ? "text-[#ff1f4c]" : "text-slate-400"}`}>{settings?.[key] ? "ON" : "OFF"}</span>
                   </button>
                 ))}
               </CardContent>
@@ -91,13 +92,13 @@ export default function MyPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>권한 설정 / 기타</CardTitle>
+                <CardTitle>서비스 정보</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {["위치 권한", "푸시 알림", "심사자 모드 안내", "서비스 소개"].map((item) => (
-                  <div key={item} className="rounded-lg border p-4">
-                    {item}
-                  </div>
+                {([["나의 기록", "/records"], ["서비스 소개", "/"], ["개인정보처리방침", "/privacy"], ["회원탈퇴", "/withdraw"]] as const).map(([label, href]) => (
+                  <Link key={href} className="block rounded-lg border p-4 transition-colors hover:bg-slate-50 active:bg-slate-100" href={href}>
+                    {label}
+                  </Link>
                 ))}
                 <button
                   className="w-full cursor-pointer rounded-lg border p-4 text-left transition-colors hover:bg-slate-50 active:bg-slate-100"
