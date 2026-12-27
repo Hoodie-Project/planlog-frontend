@@ -163,8 +163,8 @@ export default function CourseResultPage() {
   const hasStay = Boolean(generatedCourse?.days.some((day) => day.items.some((item) => item.type === "STAY")));
   const courseTitle = generatedCourse ? `${generatedCourse.zoneLabel} 추천 코스` : "추천 코스";
   const { label: congestionLabel, className: congestionColor } = getCongestionMeta(generatedCourse?.congestion?.level);
-  // 뚜벅이도 출발지에서 첫 장소까지 3km가 넘으면 대중교통으로 계산된다.
-  const startsByBus = generatedCourse?.transport === "WALK" && (generatedCourse.days[0]?.items[0]?.distanceFromPrev ?? 0) > 3000;
+  // 뚜벅이도 하루의 첫 장소까지 3km가 넘으면 대중교통으로 계산된다.
+  const startsByBus = generatedCourse?.transport === "WALK" && generatedCourse.days.some((day) => (day.items[0]?.distanceFromPrev ?? 0) > 3000);
   const transportLabel = startsByBus ? "버스·도보" : generatedCourse?.transport === "WALK" ? "도보" : generatedCourse?.transport === "KTX" ? "KTX" : "자동차";
 
   useEffect(() => {
