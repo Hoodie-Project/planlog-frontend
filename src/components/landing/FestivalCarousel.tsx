@@ -115,7 +115,7 @@ export function FestivalCarousel() {
     </div>
     <div className="-mx-2 -my-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-2 pb-5 pt-2 [scrollbar-width:none]" ref={carouselRef}>
       {festivals.map((festival) => (
-        <article className="relative flex min-w-full shrink-0 snap-start [scroll-snap-stop:always] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_2px_6px_rgba(17,17,17,0.08)] md:min-w-0 md:basis-[calc((100%_-_32px)_/_3)]" key={festival.contentId}>
+        <article className="relative flex w-full shrink-0 snap-start [scroll-snap-stop:always] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_2px_6px_rgba(17,17,17,0.08)] md:basis-[calc((100%_-_32px)_/_3)]" key={festival.contentId}>
           <FestivalImage festival={festival} />
           <FavoriteButton className="absolute left-[92px] top-6 md:left-[172px] bg-white/90" dDayDate={getDdayDate(festival)} image={festival.image} targetId={festival.contentId} targetType="FESTIVAL" title={festival.title} />
           <div className="min-w-0">
