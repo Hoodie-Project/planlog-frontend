@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, BadgeCheck, Bookmark, ChevronDown, ChevronLeft, Home, MessageCircleMore, Plus, RefreshCw, X } from "lucide-react";
+import { FavoriteButton } from "@/components/bookmark/FavoriteButton";
 import { CourseMapLayout } from "@/components/course-result/CourseMapLayout";
 import { MainShell } from "@/components/layout/MainShell";
 import { Button } from "@/components/ui/Button";
@@ -130,7 +131,7 @@ export default function CourseResultPage() {
       tags: [`#${generatedCourse?.zoneLabel ?? "추천"}`, `#${item.type === "MEAL" ? "식사" : item.type === "STAY" ? "숙소" : "추천 장소"}`],
       address: item.address ?? "주소 정보가 준비 중입니다.",
       status: "추천 장소",
-      hours: `예상 체류 ${item.stayMinutes}분`,
+      hours: item.type === "STAY" ? "숙박" : `예상 체류 ${item.stayMinutes}분`,
       congestion: getCongestionMeta(generatedCourse?.congestion?.level).label,
       congestionTone: getCongestionMeta(generatedCourse?.congestion?.level).className,
       image: item.image ?? "",
@@ -159,6 +160,7 @@ export default function CourseResultPage() {
   const selectedPlacePosition = selectedPlace?.lat !== undefined && selectedPlace.lng !== undefined
     ? { lat: selectedPlace.lat, lng: selectedPlace.lng }
     : null;
+  const hasStay = Boolean(generatedCourse?.days.some((day) => day.items.some((item) => item.type === "STAY")));
   const courseTitle = generatedCourse ? `${generatedCourse.zoneLabel} 추천 코스` : "추천 코스";
   const { label: congestionLabel, className: congestionColor } = getCongestionMeta(generatedCourse?.congestion?.level);
   const transportLabel = generatedCourse?.transport === "WALK" ? "도보" : generatedCourse?.transport === "KTX" ? "KTX" : "자동차";
@@ -402,15 +404,20 @@ export default function CourseResultPage() {
           <div className="mt-6 space-y-6 border-t border-[#e5e5ec] pt-5">
             {places.map((item, index) => {
               const stamped = stampedContentIds.has(item.contentId);
+              const isNewDay = generatedCourse.days.length > 1 && (index === 0 || places[index - 1]?.day !== item.day);
 
               return (
-                <button className="flex w-full items-start gap-3 text-left" key={item.id} onClick={() => setSelectedPlaceId(item.id)} type="button">
+                <div key={item.id}>
+                {isNewDay ? <p className="mb-3 text-[15px] font-bold tracking-[-0.35px] text-[#ff1f4c]">{item.date ? `${item.date.replaceAll("-", ".")} · ` : ""}{item.day}일차</p> : null}
+                <button className="flex w-full items-start gap-3 text-left" onClick={() => setSelectedPlaceId(item.id)} type="button">
                   <BadgeCheck className={`mt-0.5 h-7 w-7 shrink-0 ${stamped ? "fill-[#ff1f4c] text-white" : "fill-[#a9a9a9] text-white"}`} strokeWidth={2.6} />
-                  <span className="min-w-0"><span className="block text-[20px] font-bold leading-[1.35] tracking-[-0.5px] text-[#111111]"><span className="mr-2 inline-block w-[48px] text-[18px]">{item.time}</span>{item.name}</span><span className="mt-1 block text-[15px] font-medium tracking-[-0.35px] text-[#505050]">{index === 0 ? "여행 시작" : `이동 ${item.travelMinutesFromPrev ?? 0}분`}</span></span>
+                  <span className="min-w-0"><span className="block text-[20px] font-bold leading-[1.35] tracking-[-0.5px] text-[#111111]"><span className="mr-2 inline-block w-[48px] text-[18px]">{item.time}</span>{item.name}</span><span className="mt-1 block text-[15px] font-medium tracking-[-0.35px] text-[#505050]">{index === 0 ? "여행 시작" : item.travelMinutesFromPrev ? `이동 ${item.travelMinutesFromPrev}분` : "바로 근처"}</span></span>
                 </button>
+                </div>
               );
             })}
           </div>
+          <StayLink hasStay={hasStay} />
           <CourseReasons reasons={generatedCourse.reasons} />
           <div className="sticky bottom-0 mt-6 bg-white pb-1 pt-3">
             <button className="inline-flex h-12 w-full items-center justify-center rounded-[16px] bg-[#ff1f4c] text-[18px] font-bold tracking-[-0.45px] text-white disabled:cursor-not-allowed disabled:bg-[#d4d4d4]" disabled={saveStatus === "saving" || savedCourse?.status === "COMPLETED"} onClick={savedCourse?.status === "IN_PROGRESS" ? () => setReviewOpen(true) : handleStartCourse} type="button">
@@ -472,6 +479,7 @@ export default function CourseResultPage() {
                 );
               })}
             </div>
+            <StayLink hasStay={hasStay} />
             {saveStatus === "saved" ? <Link className="mt-2 block text-[13px] text-[#f30031] underline" href="/course/saved">저장한 코스에서 확인하기</Link> : null}
             <CourseReasons reasons={generatedCourse.reasons} />
           </div>
@@ -485,6 +493,10 @@ export default function CourseResultPage() {
       {stampReview ? <StampReviewModal mode="write" onClose={() => setStampReview(null)} onSave={handleSaveStampReview} saving={stampReviewSaving} /> : null}
     </>
   );
+}
+
+function StayLink({ hasStay }: { hasStay: boolean }) {
+  return <Link className="mt-3 flex h-11 items-center justify-center gap-1 rounded-xl border border-[#ff1f4c] text-[15px] font-semibold tracking-[-0.35px] text-[#ff1f4c]" href="/course/result/stays"><Home className="h-4 w-4" strokeWidth={2.2} />{hasStay ? "숙소 변경하기" : "숙소 추가하기"}</Link>;
 }
 
 function CourseReasons({ reasons }: { reasons?: string[] }) {
@@ -537,7 +549,7 @@ function PlaceOverlay({ place, onClose, eligibility, onReceiveStamp, onRequestLo
             <div className="flex items-center justify-between px-4 py-4"><button className="text-[#111111]" onClick={onClose} type="button"><ChevronLeft className="h-6 w-6" strokeWidth={1.9} /></button><button className="text-[#111111]" onClick={onClose} type="button"><X className="h-6 w-6" strokeWidth={1.9} /></button></div>
             <div className="border-b border-[#e5e5ec] px-4 pb-4">
               <div className="flex h-[224px] items-center justify-center overflow-hidden rounded-[2px] bg-[#f5f5f5] text-[14px] text-[#767676]">{place.image ? <img alt={place.name} className="h-full w-full object-cover" src={place.image} /> : "이미지 준비 중"}</div>
-              <div className="mt-3"><h3 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">{place.name}</h3><div className="mt-1 flex flex-wrap items-center gap-2 text-[16px] tracking-[-0.4px] text-[#111111]">{place.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></div>
+              <div className="mt-3"><div className="flex items-start justify-between gap-2"><h3 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">{place.name}</h3><FavoriteButton className="-mr-2 -mt-1" image={place.image} targetId={place.contentId} targetType="SPOT" title={place.name} /></div><div className="mt-1 flex flex-wrap items-center gap-2 text-[16px] tracking-[-0.4px] text-[#111111]">{place.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></div>
               <div className="mt-3 space-y-1 text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111111]"><p>{place.address}</p><div className="flex flex-wrap items-center gap-1"><span className="font-bold">{place.status}</span><span>{place.hours}</span><ChevronDown className="h-3 w-3" strokeWidth={2} /></div><div className="flex items-center gap-1"><span className="font-bold">혼잡도</span><span className={`font-bold ${place.congestionTone}`}>{place.congestion}</span></div></div>
               <StampControl eligibility={eligibility} onReceiveStamp={onReceiveStamp} onRequestLocation={onRequestLocation} pending={stampPending} />
               <PlaceInsights contentId={place.contentId} title={place.name} visitDate={place.date} zone={place.courseZone} />
@@ -562,7 +574,7 @@ function MobilePlacePanel({ place, detail, images, onClose, eligibility, onRecei
         <button aria-label="일정으로 돌아가기" className="-ml-2 p-2 text-[#111111]" onClick={onClose} type="button"><ChevronLeft className="h-7 w-7" strokeWidth={1.8} /></button>
         <button aria-label="장소 상세 닫기" className="-mr-2 p-2 text-[#111111]" onClick={onClose} type="button"><X className="h-7 w-7" strokeWidth={1.8} /></button>
       </div>
-      <h2 className="mt-4 text-[28px] font-bold tracking-[-0.7px] text-[#111111]">{detail?.title ?? place.name}</h2>
+      <div className="mt-4 flex items-start justify-between gap-2"><h2 className="text-[28px] font-bold tracking-[-0.7px] text-[#111111]">{detail?.title || place.name}</h2><FavoriteButton className="-mr-2" image={image} targetId={place.contentId} targetType="SPOT" title={place.name} /></div>
       <p className="mt-3 text-[15px] leading-[1.55] tracking-[-0.35px] text-[#333333]">{address}</p>
       <div className="mt-3 space-y-1 text-[15px] leading-[1.45] tracking-[-0.35px] text-[#111111]">
         <p><span className="font-bold">추천 방문시간</span> {place.time} · {place.hours.replace("예상 체류 ", "")}</p>

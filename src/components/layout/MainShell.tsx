@@ -33,7 +33,7 @@ export function MainShell({
     { href: "/explore", label: "여행 정보", isPublic: true },
     { href: "/records", label: "나의 기록" },
   ];
-  const protectedPaths = ["/course/create", "/course/result", "/records", "/my"];
+  const protectedPaths = ["/course/create", "/course/result", "/records", "/my", "/mates"];
   const isProtectedRoute = protectedPaths.some((path) => pathname.startsWith(path));
   const hideFooter = pathname.startsWith("/course/result");
   const mobileNavigationActive = pathname.startsWith("/course/create")
@@ -42,7 +42,7 @@ export function MainShell({
       ? "course"
       : pathname.startsWith("/explore")
         ? "explore"
-      : pathname.startsWith("/records") || pathname.startsWith("/course/saved") || pathname.startsWith("/my")
+      : pathname.startsWith("/records") || pathname.startsWith("/course/saved") || pathname.startsWith("/my") || pathname.startsWith("/mates")
         ? "records"
         : null;
 

@@ -102,6 +102,8 @@ src/
 /records               나의 기록 및 지난 여행 기록 목록
 /records/stamps        완료한 스탬프
 /records/[id]          기록 카드 상세(이미지 저장·공유)
+/records/favorites     즐겨찾기(축제·장소)
+/mates                 여행 메이트 신청·확인
 /my                    마이페이지
 /privacy               개인정보처리방침(공개)
 /withdraw              회원탈퇴 안내(공개)

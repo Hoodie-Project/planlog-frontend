@@ -179,7 +179,7 @@ function PlaceCard({ title, address, description, image, tel, children }: { titl
 
   return (
     <li className="flex overflow-hidden rounded-2xl border border-[#f1f1f5] bg-white shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)] sm:block">
-      {image && !imageFailed ? <img alt="" className="w-[116px] shrink-0 bg-[#f6f6f6] object-cover sm:h-[150px] sm:w-full" loading="lazy" onError={() => setImageFailed(true)} src={image.replace(/^http:/, "https:")} /> : <div className="flex w-[116px] shrink-0 items-center justify-center bg-[#f6f6f6] text-[12px] text-[#767676] sm:h-[150px] sm:w-full">사진 준비 중</div>}
+      <div className="relative flex w-[116px] shrink-0 items-center justify-center bg-[#f6f6f6] text-[12px] text-[#767676] sm:h-[150px] sm:w-full">사진 준비 중{image && !imageFailed ? <img alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={() => setImageFailed(true)} src={image.replace(/^http:/, "https:")} /> : null}</div>
       <div className="min-w-0 flex-1 p-4">
         <div className="flex flex-wrap gap-1">{children}</div>
         <h2 className="mt-2 line-clamp-2 text-[15px] font-bold leading-[1.4] tracking-[-0.35px] text-[#111111]">{title}</h2>

@@ -95,7 +95,7 @@ export default function MyPage() {
                 <CardTitle>서비스 정보</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                {([["나의 기록", "/records"], ["서비스 소개", "/"], ["개인정보처리방침", "/privacy"], ["회원탈퇴", "/withdraw"]] as const).map(([label, href]) => (
+                {([["나의 기록", "/records"], ["즐겨찾기", "/records/favorites"], ["여행 메이트", "/mates"], ["서비스 소개", "/"], ["개인정보처리방침", "/privacy"], ["회원탈퇴", "/withdraw"]] as const).map(([label, href]) => (
                   <Link key={href} className="block rounded-lg border p-4 transition-colors hover:bg-slate-50 active:bg-slate-100" href={href}>
                     {label}
                   </Link>

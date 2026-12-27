@@ -34,7 +34,22 @@ function AccommodationImage({ stay }: { stay: AccommodationDto }) {
     return <div className="flex h-[100px] w-[133px] shrink-0 items-center justify-center rounded-[8px] bg-[#f7f7fa] px-3 text-center text-[12px] font-medium text-[#777]">숙소 이미지 없음</div>;
   }
 
-  return <img alt={stay.title} className="h-[100px] w-[133px] shrink-0 rounded-[8px] object-cover" onError={() => setImageAvailable(false)} src={image} />;
+  return <div className="relative flex h-[100px] w-[133px] shrink-0 items-center justify-center overflow-hidden rounded-[8px] bg-[#f7f7fa] text-[12px] text-[#777]">사진 준비 중<img alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={() => setImageAvailable(false)} src={image} /></div>;
+}
+
+const stayFilters = [
+  { type: null, label: "전체" },
+  { type: "VALUE", label: "가성비" },
+  { type: "SOCIAL", label: "교류형" },
+  { type: "HEALING", label: "감성힐링" },
+  { type: "CAMPING", label: "캠핑" },
+] as const;
+
+/** 공사 데이터로 확인되지 않은 숙소는 가능 여부를 단정하지 않는다 */
+function PetLabel({ petAllowed, short = false }: { petAllowed?: boolean; short?: boolean }) {
+  const prefix = short ? "" : "반려동물 ";
+  if (petAllowed === undefined) return <span className="text-[#767676]">{prefix}확인 필요</span>;
+  return petAllowed ? <span className="text-[#ff1f4c]">{prefix}동반 가능</span> : <span className="text-[#767676]">{prefix}동반 불가</span>;
 }
 
 function stayMarkerHtml(selected: boolean, hasSelection: boolean) {
@@ -86,6 +101,7 @@ function StayDetailPanel({ detail, detailError, hasStay, isLoading, stay, onClos
           <p>{accommodation.address ?? "주소 정보가 준비 중입니다."}</p>
           {tel ? <p><strong className="text-[#111111]">연락처</strong> {tel}</p> : null}
           <p><strong className="text-[#111111]">숙소 유형</strong> {stayTypeLabel(accommodation.stayType)}</p>
+          <p><strong className="text-[#111111]">반려동물</strong> <PetLabel petAllowed={accommodation.petAllowed} short /></p>
           {getStayDetailRows(detail).map(([label, value]) => <p key={label}><strong className="text-[#111111]">{label}</strong> {value}</p>)}
           {detail?.overview ? <p className="pt-1 text-[#777]">{detail.overview}</p> : null}
         </div>
@@ -117,6 +133,7 @@ function MobileStayDetailPanel({ detail, detailError, hasStay, isLoading, stay, 
       <p>{accommodation.address ?? "주소 정보가 준비 중입니다."}</p>
       {tel ? <p><strong className="text-[#111111]">연락처</strong> {tel}</p> : null}
       <p><strong className="text-[#111111]">숙소 유형</strong> {stayTypeLabel(accommodation.stayType)}</p>
+          <p><strong className="text-[#111111]">반려동물</strong> <PetLabel petAllowed={accommodation.petAllowed} short /></p>
       {getStayDetailRows(detail).map(([label, value]) => <p key={label}><strong className="text-[#111111]">{label}</strong> {value}</p>)}
       {detail?.overview ? <p className="pt-1 text-[#777]">{detail.overview}</p> : null}
     </div>
@@ -132,6 +149,8 @@ export default function CourseStayPage() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const openLoginModal = useAuthStore((state) => state.openLoginModal);
   const router = useRouter();
+  const [stayType, setStayType] = useState<string | null>(null);
+  const [petOnly, setPetOnly] = useState(false);
   const [stays, setStays] = useState<AccommodationDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -159,11 +178,12 @@ export default function CourseStayPage() {
       setError(null);
 
       try {
-        const nearby = searchAnchor ? await listNearbyAccommodations({ ...searchAnchor, radius: 10000, numOfRows: 40 }) : [];
+        const isFiltered = Boolean(stayType) || petOnly;
+        const nearby = searchAnchor ? await listNearbyAccommodations({ ...searchAnchor, radius: isFiltered ? 20000 : 10000, numOfRows: 40, type: stayType ?? undefined, petOnly: petOnly || undefined }) : [];
         // 가까운 순서를 유지하되, 사진이 있는 숙소를 먼저 보여준다.
-        const response = nearby.length
-          ? [...nearby.filter((stay) => stay.image), ...nearby.filter((stay) => !stay.image)].slice(0, 20)
-          : await listAccommodations(generatedCourse?.zone ? { zone: generatedCourse.zone } : {});
+        const response = nearby.length || (searchAnchor && isFiltered)
+          ? nearby.slice(0, 20)
+          : await listAccommodations(generatedCourse?.zone ? { zone: generatedCourse.zone, type: stayType ?? undefined } : { type: stayType ?? undefined });
         if (isActive) setStays(response);
       } catch {
         if (isActive) {
@@ -179,7 +199,7 @@ export default function CourseStayPage() {
     return () => {
       isActive = false;
     };
-  }, [generatedCourse?.zone, searchAnchor]);
+  }, [generatedCourse?.zone, petOnly, searchAnchor, stayType]);
 
   const mappableStays = useMemo(
     () => stays.filter((stay) => Number.isFinite(Number(stay.mapX)) && Number.isFinite(Number(stay.mapY))),
@@ -293,10 +313,14 @@ export default function CourseStayPage() {
         <h1 className="text-[24px] font-bold leading-[1.4] tracking-[-0.6px] text-[#111111]">추천 숙소</h1>
         <p className="mt-1 text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111111]">{generatedCourse ? `${generatedCourse.zoneLabel} 코스에서 가까운 숙소예요.` : "코스와 가까운 숙소를 확인해 보세요!"}</p>
       </div>
+      <div className="-mt-2 flex flex-wrap gap-1.5">
+        {stayFilters.map((filter) => <button key={filter.label} aria-pressed={stayType === filter.type} className={`h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${stayType === filter.type ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => { setSelectedStayId(null); setStayType(filter.type); }} type="button">{filter.label}</button>)}
+        <button aria-pressed={petOnly} className={`h-9 rounded-full border px-3 text-[14px] tracking-[-0.35px] ${petOnly ? "border-[#ff1f4c] bg-[#ffeaee] font-semibold text-[#f30031]" : "border-[#e5e5ec] text-[#505050]"}`} onClick={() => { setSelectedStayId(null); setPetOnly((value) => !value); }} type="button">반려동물 동반</button>
+      </div>
       {isLoading ? <p className="py-10 text-center text-[14px] text-[#777]">추천 숙소를 불러오는 중이에요.</p> : null}
       {!isLoading && error ? <p className="py-10 text-center text-[14px] text-[#f30031]">{error}</p> : null}
-      {!isLoading && !error && stays.length === 0 ? <p className="py-10 text-center text-[14px] text-[#777]">조건에 맞는 추천 숙소가 없어요.</p> : null}
-      {!isLoading && !error && stays.length > 0 ? <div className="w-full space-y-2">{stays.map((stay) => <button key={stay.contentId} className={`flex w-full items-start gap-3 rounded-2xl border bg-white p-5 text-left shadow-[0px_2px_6px_rgba(17,17,17,0.08)] transition hover:-translate-y-[1px] ${selectedStayId === stay.contentId ? "border-[#ff1f4c]" : "border-[#f1f1f5]"}`} onClick={() => setSelectedStayId(stay.contentId)} type="button"><AccommodationImage stay={stay} /><div className="min-w-0 flex-1"><p className="truncate text-[14px] font-semibold leading-[1.4] text-[#111111]">{stay.title}</p><div className="mt-1 flex flex-wrap items-center gap-1 text-[12px] font-semibold leading-[1.4] tracking-[-0.3px] text-[#505050]"><span>{stayTypeLabel(stay.stayType)}</span>{formatStayDistance(stay.dist) ? <span className="text-[#ff1f4c]">· {formatStayDistance(stay.dist)}</span> : null}{stay.address ? <span className="line-clamp-2">· {stay.address}</span> : null}</div><div className="mt-5 inline-flex items-center text-[12px] font-semibold leading-[1.4] tracking-[-0.3px] text-[#505050]">숙소 정보 확인하기<ChevronRight className="h-3 w-3" strokeWidth={2} /></div></div></button>)}</div> : null}
+      {!isLoading && !error && stays.length === 0 ? <p className="py-10 text-center text-[14px] text-[#777]">코스 근처에 조건에 맞는 숙소가 없어요. 다른 유형을 골라 보세요.</p> : null}
+      {!isLoading && !error && stays.length > 0 ? <div className="w-full space-y-2">{stays.map((stay) => <button key={stay.contentId} className={`flex w-full items-start gap-3 rounded-2xl border bg-white p-5 text-left shadow-[0px_2px_6px_rgba(17,17,17,0.08)] transition hover:-translate-y-[1px] ${selectedStayId === stay.contentId ? "border-[#ff1f4c]" : "border-[#f1f1f5]"}`} onClick={() => setSelectedStayId(stay.contentId)} type="button"><AccommodationImage stay={stay} /><div className="min-w-0 flex-1"><p className="truncate text-[14px] font-semibold leading-[1.4] text-[#111111]">{stay.title}</p><div className="mt-1 flex flex-wrap items-center gap-1 text-[12px] font-semibold leading-[1.4] tracking-[-0.3px] text-[#505050]"><span>{stayTypeLabel(stay.stayType)}</span>{formatStayDistance(stay.dist) ? <span className="text-[#ff1f4c]">· {formatStayDistance(stay.dist)}</span> : null}{stay.address ? <span className="line-clamp-2">· {stay.address}</span> : null}</div><p className="mt-1 text-[12px] font-semibold leading-[1.4] tracking-[-0.3px]"><PetLabel petAllowed={stay.petAllowed} /></p><div className="mt-2 inline-flex items-center text-[12px] font-semibold leading-[1.4] tracking-[-0.3px] text-[#505050]">숙소 정보 확인하기<ChevronRight className="h-3 w-3" strokeWidth={2} /></div></div></button>)}</div> : null}
     </div>
   );
 

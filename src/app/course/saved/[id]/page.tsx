@@ -117,6 +117,7 @@ export default function SavedCourseDetailPage() {
                 })}
               </ul>
               <button className="mt-5 h-12 w-full rounded-2xl bg-[#ff1f4c] text-[15px] font-semibold tracking-[-0.35px] text-white" onClick={openCourse} type="button">{course.status === "IN_PROGRESS" ? "여행 이어가기" : course.status === "COMPLETED" ? "지도에서 다시 보기" : "지도에서 보고 시작하기"}</button>
+              {course.status !== "COMPLETED" && course.travelDate ? <Link className="mt-2 flex h-12 items-center justify-center rounded-2xl border border-[#e5e5ec] text-[15px] font-semibold tracking-[-0.35px] text-[#111111]" href="/mates">같은 날 떠나는 여행 메이트 찾기</Link> : null}
             </article>
           </section>
 

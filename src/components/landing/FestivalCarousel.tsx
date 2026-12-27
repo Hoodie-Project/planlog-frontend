@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { listFestivals, type FestivalDto } from "@/api/platform";
+import { FavoriteButton } from "@/components/bookmark/FavoriteButton";
 import { getTodayString } from "@/lib/date";
 
 const zoneLabels: Record<string, string> = {
@@ -26,6 +27,14 @@ function formatPeriod(festival: FestivalDto) {
   return start === end ? start : `${start} - ${end}`;
 }
 
+/** 아직 시작하지 않은 축제만 D-Day 기준일을 둔다 */
+function getDdayDate(festival: FestivalDto) {
+  const start = festival.eventStartDate?.replace(/[^0-9]/g, "") ?? "";
+  if (start.length !== 8) return undefined;
+  const date = `${start.slice(0, 4)}-${start.slice(4, 6)}-${start.slice(6, 8)}`;
+  return date >= getTodayString() ? date : undefined;
+}
+
 function locationLabel(address?: string) {
   const parts = address?.split(/\s+/).filter(Boolean) ?? [];
   const city = parts.find((part) => /[시군]$/.test(part));
@@ -40,10 +49,10 @@ function FestivalImage({ festival }: { festival: FestivalDto }) {
   }, [festival.image]);
 
   if (!festival.image || !isAvailable) {
-    return <div className="flex h-[150px] w-[200px] shrink-0 items-center justify-center rounded-lg bg-[#ffe8ed] text-center text-[14px] font-semibold text-[#f30031]">축제 이미지 준비 중</div>;
+    return <div className="flex h-[120px] w-[120px] md:h-[150px] md:w-[200px] shrink-0 items-center justify-center rounded-lg bg-[#ffe8ed] text-center text-[14px] font-semibold text-[#f30031]">이미지 준비 중</div>;
   }
 
-  return <img alt={festival.title} className="h-[150px] w-[200px] shrink-0 rounded-lg object-cover" onError={() => setIsAvailable(false)} src={festival.image.replace(/^http:/, "https:")} />;
+  return <img alt={festival.title} className="h-[120px] w-[120px] md:h-[150px] md:w-[200px] shrink-0 rounded-lg object-cover" onError={() => setIsAvailable(false)} src={festival.image.replace(/^http:/, "https:")} />;
 }
 
 export function FestivalCarousel() {
@@ -106,11 +115,12 @@ export function FestivalCarousel() {
     </div>
     <div className="-mx-2 -my-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-2 pb-5 pt-2 [scrollbar-width:none]" ref={carouselRef}>
       {festivals.map((festival) => (
-        <article className="flex min-w-full shrink-0 snap-start [scroll-snap-stop:always] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_2px_6px_rgba(17,17,17,0.08)] md:min-w-0 md:basis-[calc((100%_-_32px)_/_3)]" key={festival.contentId}>
+        <article className="relative flex min-w-full shrink-0 snap-start [scroll-snap-stop:always] items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_2px_6px_rgba(17,17,17,0.08)] md:min-w-0 md:basis-[calc((100%_-_32px)_/_3)]" key={festival.contentId}>
           <FestivalImage festival={festival} />
+          <FavoriteButton className="absolute left-[92px] top-6 md:left-[172px] bg-white/90" dDayDate={getDdayDate(festival)} image={festival.image} targetId={festival.contentId} targetType="FESTIVAL" title={festival.title} />
           <div className="min-w-0">
             <div className="flex flex-wrap gap-1"><span className="inline-flex h-6 items-center rounded-full bg-slate-100 px-3 text-[12px] font-semibold text-slate-600">{festival.zone ? zoneLabels[festival.zone] ?? "축제" : "축제"}</span>{festival.isThisWeekend ? <span className="inline-flex h-6 items-center rounded-full bg-[#ffeaee] px-3 text-[12px] font-semibold text-[#f30031]">이번 주말</span> : null}</div>
-            <h3 className="mt-3 truncate text-[16px] font-semibold text-slate-900">{festival.title}</h3>
+            <h3 className="mt-2 line-clamp-2 text-[16px] font-semibold text-slate-900">{festival.title}</h3>
             <div className="mt-1 flex items-center gap-2 text-[14px] text-slate-700"><span>{locationLabel(festival.address)}</span><span className="h-2.5 w-px rounded-full bg-slate-400" /><span>{formatPeriod(festival)}</span></div>
           </div>
         </article>

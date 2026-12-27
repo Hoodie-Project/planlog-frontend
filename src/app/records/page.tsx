@@ -5,11 +5,13 @@ import Link from "next/link";
 import { ArrowLeft, ChevronRight, Plus } from "lucide-react";
 import sentimentCalmIcon from "@/asset/svgs/sentiment-calm.svg";
 import wavesIcon from "@/asset/svgs/waves.svg";
+import { DdayAlert } from "@/components/bookmark/DdayAlert";
 import { MainShell } from "@/components/layout/MainShell";
 import { Card, CardContent } from "@/components/ui/Card";
 import { getDominantTravelProfile, getTravelProfileTheme, type TravelProfileMetric } from "@/lib/records-theme";
 import { useAuthStore } from "@/store/auth-store";
-import { getMeStats, getRecordTraits, listRecords, type MeStatsDto, type RecordDto, type RecordTraitsDto } from "@/api/platform";
+import { useBookmarkStore } from "@/store/bookmark-store";
+import { getMeStats, getRecordTraits, listMatchOptIns, listRecords, type MeStatsDto, type RecordDto, type RecordTraitsDto } from "@/api/platform";
 import { formatRecordDate } from "@/lib/record-card";
 import { isGeneratedKakaoNickname } from "@/lib/auth-user";
 import type { CourseZone } from "@/types/course";
@@ -25,6 +27,8 @@ const profileLabelByZone: Record<CourseZone, TravelProfileMetric["label"]> = {
 const previewSummary = {
   savedCourses: { label: "저장한 코스", value: "0", detail: "", href: "/course/saved" },
   completedStamps: { label: "완료한 스탬프", value: "0", detail: "", href: "/records/stamps" },
+  favorites: { label: "즐겨찾기", value: "0", detail: "", href: "/records/favorites" },
+  mates: { label: "여행 메이트", value: "0", detail: "", href: "/mates" },
 } as const;
 
 export default function RecordsPage() {
@@ -34,6 +38,9 @@ export default function RecordsPage() {
   const [stats, setStats] = useState<MeStatsDto | null>(null);
   const [recordTraits, setRecordTraits] = useState<RecordTraitsDto | null>(null);
   const [records, setRecords] = useState<RecordDto[]>([]);
+  const loadBookmarks = useBookmarkStore((state) => state.load);
+  const favoritesCount = useBookmarkStore((state) => state.items?.length ?? 0);
+  const [matesCount, setMatesCount] = useState(0);
   const [visibleRecords, setVisibleRecords] = useState(4);
   const [isTraitsLoading, setIsTraitsLoading] = useState(false);
   const [traitsError, setTraitsError] = useState<string | null>(null);
@@ -50,6 +57,8 @@ export default function RecordsPage() {
 
     let isActive = true;
     setIsTraitsLoading(true);
+    void loadBookmarks(accessToken);
+    listMatchOptIns(accessToken).then((items) => isActive && setMatesCount(items.length)).catch(() => undefined);
     setTraitsError(null);
 
     void Promise.allSettled([getMeStats(accessToken), getRecordTraits(accessToken), listRecords(accessToken)]).then(([statsResult, traitsResult, recordsResult]) => {
@@ -69,17 +78,17 @@ export default function RecordsPage() {
     return () => {
       isActive = false;
     };
-  }, [accessToken, hydrated]);
+  }, [accessToken, hydrated, loadBookmarks]);
 
   const profileRows = useMemo<TravelProfileMetric[]>(() => recordTraits?.traits.map((trait) => ({ label: profileLabelByZone[trait.zone], percent: trait.percent })) ?? [], [recordTraits]);
   const summaryCards = useMemo(() => Object.values(previewSummary).map((item) => {
     if (!stats) return item;
     return {
       ...item,
-      value: item.label === "저장한 코스" ? String(stats.savedCoursesCount) : String(stats.stampsCount),
+      value: String({ "저장한 코스": stats.savedCoursesCount, "완료한 스탬프": stats.stampsCount, 즐겨찾기: favoritesCount, "여행 메이트": matesCount }[item.label]),
       detail: "",
     };
-  }), [stats]);
+  }), [stats, favoritesCount, matesCount]);
   const dominantProfile = getDominantTravelProfile(profileRows);
   const dominantProfileTheme = dominantProfile ? getTravelProfileTheme(dominantProfile.label) : null;
   const travelType = recordTraits?.travelType;
@@ -96,8 +105,9 @@ export default function RecordsPage() {
       </header>
 
       <div className="mx-auto max-w-[1240px] px-[34px] pb-[112px] pt-[26px] md:px-4 md:py-[60px] lg:px-0">
+        <DdayAlert className="mx-auto mb-6 max-w-[820px]" />
         <section className="mx-auto max-w-[820px]">
-          <Card className="h-auto rounded-2xl border-[#f1f1f5] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)] lg:h-40">
+          <Card className="h-auto rounded-2xl border-[#f1f1f5] shadow-[0px_2px_6px_-1px_rgba(17,17,17,0.08)]">
             <CardContent className="grid gap-5 p-6 md:p-[19px] lg:grid-cols-[1fr_302px] lg:items-center">
               <div>
                 <p className="text-[18px] font-semibold leading-[1.4] tracking-[-0.45px] text-[#ff1f4c]">나의 기록</p>

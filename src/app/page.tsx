@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MainShell } from "@/components/layout/MainShell";
+import { DdayAlert } from "@/components/bookmark/DdayAlert";
 import { FestivalCarousel } from "@/components/landing/FestivalCarousel";
 import { Button } from "@/components/ui/Button";
 import landingCompleteStamp from "@/asset/svgs/landing-complete.svg";
@@ -74,12 +75,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="bg-white py-8 md:py-[42px]">
+      <section className="scroll-mt-20 bg-white py-8 md:py-[42px]" id="festivals">
         <div className="mx-auto max-w-[1240px] px-8 lg:px-0">
           <div className="mb-[14px] flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <h2 className="text-[24px] font-bold tracking-[-0.6px] text-slate-900">강원도 축제를 소개합니다</h2>
             <p className="text-[16px] tracking-[-0.4px] text-slate-600">강원도의 다채로운 축제를 만나보세요</p>
           </div>
+          <DdayAlert className="mb-6" />
           <FestivalCarousel />
         </div>
       </section>

@@ -20,7 +20,7 @@ export type CourseReviewSummaryDto = {
   topMoods: Array<{ mood: string; count: number }>;
   reviews: Array<{ contentId: string; title: string; visitedAt: string; note: string; mood: string; isTrialAccount?: boolean }>;
 };
-export type AccommodationDto = PlaceDto & { contentTypeId: string; sigunguCode?: string; tel?: string; stayType?: "HEALING" | "VALUE" | "SOCIAL" | "CAMPING" | string | null };
+export type AccommodationDto = PlaceDto & { contentTypeId: string; sigunguCode?: string; tel?: string; stayType?: "HEALING" | "VALUE" | "SOCIAL" | "CAMPING" | string | null; petAllowed?: boolean };
 /** 백엔드 `GET /accommodations/:id` 응답. 숙박 상세(체크인 등)는 `intro` 아래 문자열로 내려온다. */
 export type AccommodationDetailDto = AccommodationDto & {
   overview?: string | null;
@@ -36,6 +36,9 @@ export type AccommodationDetailDto = AccommodationDto & {
     amenities?: string[];
   } | null;
 };
+
+export type MatchOptInDto = { id: string; zone: CourseZone; travelDate: string; createdAt: string };
+export type MateGroupDto = { zone: CourseZone; zoneLabel: string; travelDate: string; mates: Array<{ id: string; nickname: string; profileImage: string | null; isTrialAccount?: boolean }> };
 
 const auth = (accessToken: string) => ({ accessToken });
 
@@ -59,7 +62,7 @@ export const getStampTraits = (accessToken: string) => apiFetch<{ totalStamps: n
 export const listFestivals = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<FestivalDto[]>("/api/festivals", { query });
 export const getCourseReviews = (contentIds: string[]) => apiFetch<CourseReviewSummaryDto>("/api/course-reviews", { query: { contentIds: contentIds.join(",") } });
 export const listAccommodations = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<AccommodationDto[]>("/api/accommodations", { query });
-export const listNearbyAccommodations = (query: { mapX: string; mapY: string; radius?: number; numOfRows?: number }) => apiFetch<AccommodationDto[]>("/api/accommodations/location", { query });
+export const listNearbyAccommodations = (query: { mapX: string; mapY: string; radius?: number; numOfRows?: number; type?: string; petOnly?: boolean }) => apiFetch<AccommodationDto[]>("/api/accommodations/location", { query });
 export const getAccommodation = (contentId: string) => apiFetch<AccommodationDetailDto>(`/api/accommodations/${encodeURIComponent(contentId)}`);
 export const listCampings = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<CampingDto[]>("/api/campings", { query });
 export const getCongestion = () => apiFetch<CongestionDto>("/api/congestion");
@@ -70,9 +73,9 @@ export const getPetSpotInfo = (contentId: string) => apiFetch<PetInfoDto | null>
 export const listSpots = (query: Record<string, string | number | boolean | undefined> = {}) => apiFetch<PlaceDto[]>("/api/spots", { query });
 export const getSpot = (contentId: string) => apiFetch<PlaceDto>(`/api/spots/${encodeURIComponent(contentId)}`);
 export const getSpotImages = (contentId: string) => apiFetch<string[]>(`/api/spots/${encodeURIComponent(contentId)}/images`);
-export const listMatches = (accessToken: string) => apiFetch<unknown[]>("/api/matches", auth(accessToken));
+export const listMatches = (accessToken: string) => apiFetch<MateGroupDto[]>("/api/matches", auth(accessToken));
 export const optInMatch = (accessToken: string, dto: { zone: CourseZone; travelDate: string }) => apiFetch<unknown>("/api/matches/opt-in", { ...auth(accessToken), method: "POST", body: JSON.stringify(dto) });
-export const listMatchOptIns = (accessToken: string) => apiFetch<unknown[]>("/api/matches/opt-ins", auth(accessToken));
+export const listMatchOptIns = (accessToken: string) => apiFetch<MatchOptInDto[]>("/api/matches/opt-ins", auth(accessToken));
 export const withdrawMatchOptIn = (accessToken: string, id: string) => apiFetch<unknown>(`/api/matches/opt-ins/${encodeURIComponent(id)}`, { ...auth(accessToken), method: "DELETE" });
 export const listCourseFeedback = (accessToken: string) => apiFetch<unknown[]>("/api/course-feedback", auth(accessToken));
 export const createCourseFeedback = (accessToken: string, dto: { zone: CourseZone; options: string[] }) => apiFetch<unknown>("/api/course-feedback", { ...auth(accessToken), method: "POST", body: JSON.stringify(dto) });
