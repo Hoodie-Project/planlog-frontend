@@ -12,7 +12,7 @@ function MobileGuestLoginPageContent() {
   const nextPath = searchParams.get("next");
   const destination = nextPath?.startsWith("/") ? nextPath : "/";
 
-  return <main className="min-h-screen bg-white px-5 py-6 md:hidden">
+  return <main className="min-h-screen bg-white px-5 py-6">
     <div className="mx-auto max-w-[430px]">
       <div className="flex items-center justify-between">
         <button aria-label="로그인 방식 선택으로 돌아가기" className="flex h-10 w-10 items-center justify-center" onClick={() => router.back()} type="button"><ChevronLeft className="h-6 w-6" /></button>

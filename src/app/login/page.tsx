@@ -34,7 +34,7 @@ function MobileLoginPageContent() {
     }
   };
 
-  return <main className="min-h-screen bg-white px-5 py-6 md:hidden">
+  return <main className="min-h-screen bg-white px-5 py-6">
     <div className="mx-auto max-w-[430px]">
       <div className="flex items-center justify-between">
         <button aria-label="이전 화면으로" className="flex h-10 w-10 items-center justify-center" onClick={() => router.back()} type="button"><ChevronLeft className="h-6 w-6" /></button>

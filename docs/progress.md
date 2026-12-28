@@ -1,5 +1,10 @@
 # Progress
 
+## 116. PC 로그인 흐름 수정 (2026-12-28)
+
+- PC에서 게스트로 로그인하면 첫 화면으로 이동하던 문제를 고쳤다. 로그인 후 보던 화면에 그대로 남고, 창을 닫을 때만 첫 화면으로 이동한다.
+- PC에서 `/login`, `/login/guest` 주소로 바로 들어가면 빈 화면이 나오던 문제를 고쳤다.
+
 ## 115. 이 장소 바꾸기 (2026-12-28)
 
 - 코스의 관광지·식당을 하나씩 주변 후보로 바꾼다(`SwapPlaceModal`, `GET /api/spots/replacements`, `PATCH /api/saved-courses/:id/items`).

@@ -39,6 +39,13 @@ export function LoginModal() {
     }
   };
 
+  // 로그인에 성공하면 보던 화면에 그대로 남는다(취소할 때만 첫 화면으로 보낸다).
+  const handleGuestSuccess = () => {
+    setErrorMessage(null);
+    setLoginView("choice");
+    closeLoginModal();
+  };
+
   const handleKakaoLogin = async () => {
     try {
       setIsSubmitting(true);
@@ -73,7 +80,7 @@ export function LoginModal() {
           {loginView === "choice" ? <p className="text-[16px] leading-[1.4] tracking-[-0.4px] text-[#111]">플랜로그와 함께 여행코스를 짜고<br />기록을 저장해 보세요.</p> : <p className="text-[15px] leading-[1.4] tracking-[-0.4px] text-[#505050]">심사자용 게스트 계정 정보를 입력해 주세요.</p>}
         </div>
 
-        {loginView === "guest" ? <GuestLoginForm onSuccess={handleClose} /> : <><button
+        {loginView === "guest" ? <GuestLoginForm onSuccess={handleGuestSuccess} /> : <><button
           className="flex h-12 w-full items-center gap-3 rounded-xl bg-[#fee500] px-6 text-left disabled:opacity-60"
           disabled={isSubmitting}
           onClick={handleKakaoLogin}
